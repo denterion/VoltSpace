@@ -1,0 +1,164 @@
+use voltspace_api::{Command, Session, scene};
+use voltspace_circuit::{ComponentDefinition::*, ElectricalNode};
+use voltspace_components::{Spec, builtins, instantiate, make};
+use voltspace_core::{Error, Id};
+use voltspace_project::Project;
+use voltspace_solver::solve;
+
+fn find(id: &str) -> &'static Spec {
+    builtins()
+        .iter()
+        .find(|p| p.id == format!("vs.{id}"))
+        .unwrap()
+}
+fn node(p: &mut Project) -> Id {
+    let id = Id::new_v4();
+    p.circuit.nodes.push(ElectricalNode {
+        id,
+        name: format!("N{}", p.circuit.nodes.len()),
+    });
+    p.layout.positions.insert(id, [0.; 3]);
+    id
+}
+fn supply(p: &mut Project, v: f64) -> Id {
+    let id = node(p);
+    p.circuit.components.push(make(
+        VoltageSource,
+        format!("V{}", p.circuit.nodes.len()),
+        [id, p.simulation.ground],
+        v,
+    ));
+    id
+}
+#[test]
+fn complete_catalog_roundtrip_and_blocking() {
+    assert_eq!(builtins().len(), 59);
+    let mut scene = Project::blank("All parts".into());
+    for (i, spec) in builtins().iter().enumerate() {
+        spec.validate().unwrap();
+        let mut p = Project::blank("Validation".into());
+        let id = scene::place_spec(&mut p, spec, [0.; 3]);
+        p.validate().unwrap();
+        let c = &p.circuit.components[0];
+        assert_eq!(c.id, id);
+        assert_eq!(c.terminals.len(), spec.pins.len());
+        let result = solve(&p.circuit, p.simulation);
+        if !spec.model.supported() {
+            assert!(matches!(result,Err(Error::Unsupported(ref s)) if s.contains(&spec.id)));
+            assert!(matches!(
+                voltspace_spice::export(&p.circuit, p.simulation),
+                Err(Error::Unsupported(_))
+            ));
+        } else {
+            assert!(!matches!(result, Err(Error::Unsupported(_))));
+        }
+        scene::place_spec(
+            &mut scene,
+            spec,
+            [(i % 7) as f32 * 3., (i / 7) as f32 * 4., 0.],
+        );
+    }
+    let file = std::env::temp_dir().join(format!("catalog-{}.volt.json", Id::new_v4()));
+    scene.save(&file).unwrap();
+    let loaded = Project::load(&file).unwrap();
+    std::fs::remove_file(file).unwrap();
+    assert_eq!(loaded, scene);
+    let mut s = Session::new(voltspace_labs::divider().unwrap()).unwrap();
+    let mut next = s.project().clone();
+    scene::place_spec(&mut next, find("opamp"), [0.; 3]);
+    s.execute(Command::Replace(next)).unwrap();
+    assert_eq!(s.project().version, 3);
+    s.undo();
+    assert_eq!(s.project().version, 1);
+}
+#[test]
+fn analog_ports_and_potentiometer() {
+    let mut p = Project::blank("Analog".into());
+    let a = supply(&mut p, 4.);
+    let b = node(&mut p);
+    let w = node(&mut p);
+    let g = p.simulation.ground;
+    let mut pot = instantiate(find("potentiometer"), "RV1".into(), vec![a, g, w]);
+    pot.wiper = Some(0.25);
+    p.circuit.components.push(pot);
+    p.circuit
+        .components
+        .push(instantiate(find("vcvs"), "E1".into(), vec![b, g, w, g]));
+    let s = solve(&p.circuit, p.simulation).unwrap();
+    super::near(s.volts[&w], 3.);
+    super::near(s.volts[&b], 6.);
+    p.circuit.components.pop();
+    p.circuit
+        .components
+        .push(instantiate(find("vccs"), "G1".into(), vec![b, g, w, g]));
+    p.circuit
+        .components
+        .push(make(Resistor, "R1".into(), [b, g], 100.));
+    let s = solve(&p.circuit, p.simulation).unwrap();
+    super::near(s.volts[&b], -3.);
+    let mut copied = p.clone();
+    let ids = scene::paste(&mut copied, &p, &[p.circuit.components[1].id], [5., 0., 0.]);
+    scene::transform(&mut copied, &ids, |[x, y, z]| [x, y, z + 1.]);
+    copied.validate().unwrap();
+    let copy = copied.circuit.components.last().unwrap();
+    assert_eq!(copy.terminals.len(), 3);
+    assert_eq!(copy.wiper, Some(0.25));
+    assert!(
+        copy.all_nodes()
+            .all(|n| copied.layout.positions[&n][2] == 1.)
+    );
+}
+#[test]
+fn digital_truth_tables_and_indicator() {
+    for (name, expected) in [
+        ("and", [0, 0, 0, 1]),
+        ("or", [0, 1, 1, 1]),
+        ("not", [1, 1, 0, 0]),
+        ("nor", [1, 0, 0, 0]),
+        ("nand", [1, 1, 1, 0]),
+        ("xor", [0, 1, 1, 0]),
+    ] {
+        for (i, y) in expected.into_iter().enumerate() {
+            let mut p = Project::blank("Logic".into());
+            let g = p.simulation.ground;
+            let out = node(&mut p);
+            let a = supply(&mut p, if i >= 2 { 5. } else { 0. });
+            let b = supply(&mut p, if i % 2 == 1 { 5. } else { 0. });
+            let mut ports = vec![out, g, a];
+            if name != "not" {
+                ports.push(b);
+            }
+            p.circuit
+                .components
+                .push(instantiate(find(name), "U1".into(), ports));
+            p.circuit.components.push(instantiate(
+                find("logic-indicator"),
+                "H1".into(),
+                vec![out, g],
+            ));
+            let s = solve(&p.circuit, p.simulation).unwrap();
+            super::near(s.volts[&out], 5. * y as f64);
+        }
+    }
+}
+#[test]
+fn contact_modes_and_dc_short() {
+    let mut p = Project::blank("Contact".into());
+    let a = supply(&mut p, 1.);
+    let b = node(&mut p);
+    let g = p.simulation.ground;
+    p.circuit
+        .components
+        .push(instantiate(find("inductor"), "L1".into(), vec![a, b]));
+    let contact = instantiate(find("switch"), "S1".into(), vec![b, g]);
+    let id = contact.id;
+    p.circuit.components.push(contact);
+    for (value, expected) in [(0., 1e-9), (1., 100.)] {
+        p.circuit.components.last_mut().unwrap().parameter.value_si = value;
+        let s = solve(&p.circuit, p.simulation).unwrap();
+        super::near(s.volts[&b], 1.);
+        super::near(s.amperes[&id], expected);
+    }
+    p.circuit.components.last_mut().unwrap().parameter.value_si = 0.4;
+    assert!(p.validate().is_err());
+}

@@ -1,0 +1,766 @@
+use super::*;
+use voltspace_project::board::{Board, Kind, PITCH, Pad, Point, Report, Track};
+#[derive(Clone, Copy, PartialEq, Default)]
+enum Action {
+    #[default]
+    Place,
+    Route,
+    Via,
+    Remove,
+}
+pub(super) struct Mount {
+    pub open: bool,
+    tool: Action,
+    pending: Option<Point>,
+    back: bool,
+    preview: bool,
+    zoom: f32,
+    pan: Vec2,
+    angle: f32,
+    pitch: i32,
+    width: i32,
+    vertical: bool,
+    path: String,
+    check: Option<VsResult<Report>>,
+    message: String,
+    dc: Vec<String>,
+}
+impl Default for Mount {
+    fn default() -> Self {
+        Self {
+            open: false,
+            tool: Action::Place,
+            pending: None,
+            back: false,
+            preview: false,
+            zoom: 1.,
+            pan: Vec2::ZERO,
+            angle: -0.32,
+            pitch: 4,
+            width: 45,
+            vertical: false,
+            path: "board.kicad_pcb".into(),
+            check: None,
+            message: String::new(),
+            dc: vec![],
+        }
+    }
+}
+impl Mount {
+    pub fn invalidate(&mut self) {
+        self.pending = None;
+        self.check = None;
+        self.dc.clear();
+        self.message.clear()
+    }
+}
+impl Editor {
+    pub fn mount_preview(&mut self) {
+        self.doc_mut().mount.preview = true;
+    }
+    pub fn mounting_demo(&mut self, pcb: bool) -> VsResult<()> {
+        let mut p = voltspace_labs::divider()?;
+        let mut b = Board::new(if pcb { Kind::Pcb } else { Kind::Half });
+        let positions = if pcb {
+            [
+                [[1500, 1250], [1500, 3750]],
+                [[3200, 1250], [4500, 1250]],
+                [[4500, 3750], [3200, 3750]],
+            ]
+        } else {
+            [[[2, 1], [2, 2]], [[8, 6], [14, 6]], [[14, 7], [20, 7]]]
+                .map(|pair| pair.map(|p| p.map(|x| x * PITCH)))
+        };
+        for (d, pads) in p.circuit.components.iter().zip(positions) {
+            b.parts.insert(d.id, pads.map(Pad::new).to_vec());
+        }
+        if pcb {
+            for (a, end, back) in [
+                ([1500, 1250], [3200, 1250], false),
+                ([4500, 1250], [6000, 1250], false),
+                ([6000, 1250], [6000, 3750], true),
+                ([6000, 3750], [4500, 3750], true),
+                ([3200, 3750], [1500, 3750], false),
+            ] {
+                b.tracks.push(Track {
+                    a,
+                    b: end,
+                    back,
+                    width: 65,
+                });
+            }
+            b.vias.push(Pad::new([6000, 1250]));
+        } else {
+            for x in [8, 20] {
+                b.tracks.push(Track {
+                    a: [x * PITCH, if x == 8 { PITCH } else { 2 * PITCH }],
+                    b: [x * PITCH, 4 * PITCH],
+                    back: false,
+                    width: 50,
+                });
+            }
+        }
+        p.set_board(b)?;
+        self.next += 1;
+        self.open(Ok(p), format!("mount-{}", self.next));
+        self.doc_mut().mount.open = true;
+        Ok(())
+    }
+}
+impl Document {
+    pub fn mounting(&mut self, ctx: &Context, en: bool) {
+        if !self.mount.open {
+            return;
+        }
+        let tr = |ru, english| if en { english } else { ru };
+        let mut open = true;
+        let mut history = None;
+        let mut selection = self.selected;
+        let mut update = None;
+        let p = self.session.project();
+        let m = &mut self.mount;
+        let mut b = p
+            .layout
+            .board
+            .as_deref()
+            .cloned()
+            .unwrap_or_else(|| Board::new(Kind::Half));
+        let pcb = b.kind == Kind::Pcb;
+        if m.check.is_none() {
+            m.check = Some(b.inspect(p))
+        }
+        let mut changed = false;
+        let window = Window::new(tr("Физический монтаж", "Physical assembly"))
+            .id(Id::new("mount"))
+            .open(&mut open)
+            .default_pos(pos2(90., 65.))
+            .default_size(vec2(1070., 555.))
+            .min_size(vec2(690., 390.));
+        let content = |ui: &mut Ui| {
+            ui.horizontal_wrapped(|ui| {
+                for (kind, label) in [
+                    (Kind::Mini, "170"),
+                    (Kind::Half, "400"),
+                    (Kind::Full, "830"),
+                    (Kind::Pcb, "PCB"),
+                ] {
+                    if ui
+                        .selectable_label(b.kind == kind, label)
+                        .on_hover_text(tr(
+                            "Новая плата · заменяет текущий монтаж",
+                            "New board · replaces current layout",
+                        ))
+                        .clicked()
+                        && b.kind != kind
+                    {
+                        b = Board::new(kind);
+                        changed = true;
+                        m.tool = Action::Place;
+                        m.zoom = 1.;
+                        m.pan = Vec2::ZERO;
+                    }
+                }
+                ui.separator();
+                for (tool, name) in [
+                    (Action::Place, tr("Установка", "Place")),
+                    (
+                        Action::Route,
+                        if pcb {
+                            tr("Дорожка", "Track")
+                        } else {
+                            tr("Перемычка", "Jumper")
+                        },
+                    ),
+                    (Action::Via, "Via"),
+                    (Action::Remove, tr("Снять", "Remove")),
+                ] {
+                    if (pcb || tool != Action::Via)
+                        && ui
+                            .selectable_label(m.tool == tool && !m.preview, name)
+                            .clicked()
+                    {
+                        m.preview = false;
+                        m.pending = None;
+                        m.tool = tool
+                    }
+                }
+                ui.toggle_value(&mut m.preview, "3D");
+                if ui.button(tr("Вписать", "Fit")).clicked() {
+                    m.zoom = 1.;
+                    m.pan = Vec2::ZERO
+                }
+                for (redo, name, enabled) in [
+                    (false, text(en).undo, self.session.can_undo()),
+                    (true, text(en).redo, self.session.can_redo()),
+                ] {
+                    if ui.add_enabled(enabled, Button::new(name)).clicked() {
+                        history = Some(redo)
+                    }
+                }
+            });
+            if changed {
+                return;
+            }
+            ui.horizontal_wrapped(|ui| {
+                if pcb {
+                    ui.label("mm");
+                    for axis in &mut b.size {
+                        let mut v = *axis as f32 / 100.;
+                        if ui
+                            .add(DragValue::new(&mut v).range(5.0..=500.).speed(0.5))
+                            .changed()
+                        {
+                            *axis = (v * 100.).round() as i32;
+                            changed = true
+                        }
+                    }
+                    ui.selectable_value(&mut m.back, false, "F.Cu");
+                    ui.selectable_value(&mut m.back, true, "B.Cu");
+                    ui.label(tr("Ширина", "Width"));
+                    ui.add(
+                        DragValue::new(&mut m.width)
+                            .range(1..=500)
+                            .suffix(" × 0.01 mm"),
+                    );
+                } else {
+                    ui.label("2.54 mm");
+                }
+                if m.preview {
+                    ui.add(
+                        Slider::new(&mut m.angle, -std::f32::consts::PI..=std::f32::consts::PI)
+                            .show_value(false)
+                            .text(tr("Поворот", "Orbit")),
+                    );
+                } else if m.tool == Action::Place
+                    && selection.is_some_and(|id| b.parts.contains_key(&id))
+                {
+                    ui.label(tr(
+                        "Перенос посадочного места · для смены шага снимите компонент",
+                        "Move footprint · remove to change span",
+                    ));
+                } else if m.tool == Action::Place {
+                    ui.label(tr("Шаг", "Span"));
+                    ui.add(
+                        DragValue::new(&mut m.pitch)
+                            .range(1..=20)
+                            .suffix(" × 2.54 mm"),
+                    );
+                    ui.checkbox(&mut m.vertical, tr("Вертикально", "Vertical"));
+                }
+                if m.pending.is_some() && ui.button(tr("Отмена", "Cancel")).clicked() {
+                    m.pending = None
+                }
+            });
+            ui.separator();
+            let body = |ui: &mut Ui| {
+                let h = ui.available_height().max(280.);
+                ui.allocate_ui_with_layout(vec2(213., h), Layout::top_down(Align::Min), |ui| {
+                    ScrollArea::vertical().max_height(h).show(ui, |ui| {
+                        ui.set_width(205.);
+                        ui.strong(tr("Компоненты", "Components"));
+                        for d in &p.circuit.components {
+                            let mark = if b.parts.contains_key(&d.id) {
+                                "[+]"
+                            } else {
+                                "[ ]"
+                            };
+                            if ui
+                                .selectable_label(
+                                    selection == Some(d.id),
+                                    format!("{mark}  {}   ·   {} pin", d.name, d.terminals.len()),
+                                )
+                                .clicked()
+                            {
+                                selection = Some(d.id);
+                                m.tool = Action::Place;
+                                m.preview = false;
+                                m.pending = None
+                            }
+                        }
+                        ui.separator();
+                        ui.horizontal(|ui| {
+                            ui.label("KiCad");
+                            ui.add(TextEdit::singleline(&mut m.path).desired_width(144.));
+                        });
+                        if ui
+                            .button(tr("Импорт .kicad_pcb", "Import .kicad_pcb"))
+                            .clicked()
+                        {
+                            match voltspace_project::kicad::load(Path::new(&m.path), p) {
+                                Ok(board) => {
+                                    b = board;
+                                    changed = true;
+                                    m.zoom = 1.;
+                                    m.pan = Vec2::ZERO
+                                }
+                                Err(e) => m.message = e.to_string(),
+                            }
+                        }
+                        ui.separator();
+                        if ui.button(tr("DC по монтажу", "Assembly DC")).clicked() {
+                            m.message.clear();
+                            m.dc.clear();
+                            match b.assembled(p).and_then(|(c, cfg)| {
+                                voltspace_solver::solve(&c, cfg).map(|s| (c, s))
+                            }) {
+                                Ok((c, s)) => {
+                                    for d in c.components {
+                                        let [a, b] = d.nodes();
+                                        m.dc.push(format!(
+                                            "{}  {:.5} V",
+                                            d.name,
+                                            s.volts[&a] - s.volts[&b]
+                                        ))
+                                    }
+                                }
+                                Err(e) => m.message = e.to_string(),
+                            }
+                        }
+                        for line in &m.dc {
+                            ui.monospace(line);
+                        }
+                        if !m.message.is_empty() {
+                            ui.colored_label(ui.visuals().error_fg_color, &m.message);
+                        }
+                        ui.separator();
+                        match m.check.as_ref().unwrap() {
+                            Err(e) => {
+                                ui.label(e.to_string());
+                            }
+                            Ok(report) => {
+                                ui.strong(format!("DRC   ·   {}", report.issues.len()));
+                                if !report.joins.is_empty()
+                                    && ui
+                                        .button(tr(
+                                            "Добавить связи в схему",
+                                            "Add joins to schematic",
+                                        ))
+                                        .on_hover_text(tr(
+                                            "Включая замыкания! Старые связи сохранятся.",
+                                            "Includes shorts! Existing wires are retained.",
+                                        ))
+                                        .clicked()
+                                {
+                                    let mut next = p.clone();
+                                    match next.add_mount_connections() {
+                                        Ok(()) => update = Some(next),
+                                        Err(e) => m.message = e.to_string(),
+                                    }
+                                }
+                                for issue in &report.issues {
+                                    ui.monospace(issue);
+                                }
+                            }
+                        }
+                    });
+                });
+                ui.separator();
+                ui.vertical(|ui|{
+ let tip=if m.preview{
+ tr("3D · ЛКМ — вращение, колесо — масштаб","3D · drag to orbit, wheel to zoom")
+ }else{
+ tr("ЛКМ — действие  ·  ПКМ — отмена  ·  СКМ — сдвиг  ·  Колесо — масштаб",
+ "Click to edit  ·  right click to cancel  ·  middle drag to pan  ·  wheel to zoom")
+ };
+ ui.small(tip);
+ if !changed{changed=m.canvas(ui,p,&mut b,selection);}
+ });
+            };
+            ui.horizontal_top(body);
+        };
+        window.show(ctx, content);
+        m.open = open;
+        if changed {
+            let mut next = p.clone();
+            match next.set_board(b) {
+                Ok(()) => update = Some(next),
+                Err(e) => m.message = e.to_string(),
+            }
+        }
+        if selection != self.selected {
+            self.select(selection)
+        }
+        if let Some(redo) = history {
+            self.history(redo, text(en))
+        } else if let Some(next) = update {
+            self.edit(Command::Replace(next), text(en));
+        }
+    }
+}
+impl Mount {
+    fn canvas(
+        &mut self,
+        ui: &mut Ui,
+        p: &Project,
+        b: &mut Board,
+        selected: Option<Object>,
+    ) -> bool {
+        let (r, g) = ui.allocate_painter(
+            ui.available_size().max(vec2(300., 220.)),
+            Sense::click_and_drag(),
+        );
+        let rect = r.rect;
+        let pcb = b.kind == Kind::Pcb;
+        let rgb = Color32::from_rgb;
+        let ink = rgb(19, 26, 34);
+        let gold = rgb(246, 190, 87);
+        let pale = rgb(203, 213, 218);
+        let cyan = rgb(78, 219, 227);
+        g.rect_filled(rect, 1., ink);
+        if r.dragged_by(PointerButton::Middle) {
+            self.pan += r.drag_delta()
+        }
+        if r.secondary_clicked() {
+            self.pending = None
+        }
+        if self.preview && r.dragged() {
+            self.angle += r.drag_delta().x * 0.01
+        }
+        if r.hovered() {
+            let factor = ui.input(|i| i.smooth_scroll_delta.y);
+            self.zoom = (self.zoom * (factor * 0.004).exp()).clamp(0.5, 15.);
+        }
+        let w = b.size[0] as f32;
+        let h = b.size[1] as f32;
+        let (sin, cos) = if self.preview {
+            self.angle.sin_cos()
+        } else {
+            (0., 1.)
+        };
+        let tilt = if self.preview { 0.62 } else { 1. };
+        let scale = self.zoom
+            * ((rect.width() - 52.) / (w * cos.abs() + h * sin.abs()))
+                .min((rect.height() - 70.) / ((w * sin.abs() + h * cos.abs()) * tilt));
+        let center = rect.center() + self.pan;
+        let project = |[x, y]: Point, z: f32| {
+            let x = x as f32 - w / 2.;
+            let y = y as f32 - h / 2.;
+            center
+                + vec2(
+                    x * cos - y * sin,
+                    (x * sin + y * cos) * tilt - if self.preview { z * 0.78 } else { 0. },
+                ) * scale
+        };
+        let flat = |p| project(p, 0.);
+        let size = b.size;
+        let outline = [[0, 0], [size[0], 0], size, [0, size[1]]];
+        if self.preview {
+            for i in 0..4 {
+                let a = outline[i];
+                let b = outline[(i + 1) % 4];
+                g.add(Shape::convex_polygon(
+                    vec![flat(a), flat(b), project(b, -160.), project(a, -160.)],
+                    if pcb {
+                        rgb(16, 54, 49)
+                    } else {
+                        rgb(99, 112, 123)
+                    },
+                    Stroke::NONE,
+                ));
+            }
+        }
+        g.add(Shape::convex_polygon(
+            outline.map(flat).to_vec(),
+            if pcb { rgb(21, 83, 70) } else { pale },
+            Stroke::new(1., rgb(115, 155, 147)),
+        ));
+        let line = |a, b, w: f32, col| {
+            g.line_segment([a, b], Stroke::new(w.max(1.), col));
+        };
+        let label = |at, s: String, col| {
+            g.text(at, Align2::CENTER_CENTER, s, FontId::monospace(12.), col);
+        };
+        if !pcb {
+            let grid = |x, y| flat([x * PITCH, y * PITCH]);
+            if b.kind != Kind::Mini {
+                for y in [1, 2, 17, 18] {
+                    let color = if y % 2 == 1 {
+                        rgb(205, 61, 55)
+                    } else {
+                        rgb(31, 94, 189)
+                    };
+                    let dy = if y % 2 == 1 { -135 } else { 135 };
+                    line(
+                        flat([130, y * PITCH + dy]),
+                        flat([size[0] - 130, y * PITCH + dy]),
+                        2.,
+                        color,
+                    );
+                }
+            }
+            for y in [4, 11] {
+                for x in 1..size[0] / PITCH {
+                    line(grid(x, y), grid(x, y + 4), 112. * scale, rgb(173, 187, 195));
+                    if y == 4 && (x == 1 || x % 5 == 0) {
+                        label(grid(x, 3), x.to_string(), ink)
+                    }
+                }
+            }
+            for (i, y) in (4..=8).chain(11..=15).enumerate() {
+                if scale * PITCH as f32 > 12. {
+                    label(
+                        flat([85, y * PITCH]),
+                        ((b'A' + i as u8) as char).to_string(),
+                        ink,
+                    )
+                }
+            }
+            line(
+                flat([0, size[1] / 2]),
+                flat([size[0], size[1] / 2]),
+                125. * scale,
+                rgb(143, 158, 168),
+            );
+            for pt in b.holes() {
+                g.circle_filled(flat(pt), 46. * scale, ink);
+            }
+        } else if !self.preview {
+            let step = if scale > 0.08 { 250 } else { 500 };
+            for x in (step..size[0]).step_by(step as usize) {
+                for y in (step..size[1]).step_by(step as usize) {
+                    let pt = flat([x, y]);
+                    if rect.contains(pt) {
+                        g.circle_filled(pt, 1., rgb(66, 128, 112));
+                    }
+                }
+            }
+        }
+        for t in &b.tracks {
+            let col = if pcb {
+                if t.back {
+                    rgb(99, 163, 255)
+                } else {
+                    rgb(250, 117, 84)
+                }
+            } else if t.a[1] == PITCH {
+                rgb(204, 49, 44)
+            } else {
+                rgb(28, 92, 198)
+            };
+            let (a, end) = (flat(t.a), flat(t.b));
+            let mid = |v: Point| project(v, 260.);
+            for (u, v) in if pcb {
+                [(a, end); 3]
+            } else {
+                [(a, mid(t.a)), (mid(t.a), mid(t.b)), (mid(t.b), end)]
+            } {
+                line(u, v, t.width as f32 * scale, col);
+                if pcb {
+                    break;
+                }
+            }
+        }
+        if let Some(Ok(report)) = &self.check {
+            for [a, end] in &report.opens {
+                g.add(Shape::dashed_line(
+                    &[flat(*a), flat(*end)],
+                    Stroke::new(1.3, if pcb { cyan } else { rgb(153, 63, 145) }),
+                    6.,
+                    4.,
+                ));
+            }
+        }
+        for pad in b.vias.iter().chain(b.parts.values().flatten()) {
+            let radius = if pcb { pad.diameter as f32 / 2. } else { 53. };
+            g.circle_filled(flat(pad.at), radius * scale, gold);
+            if pcb {
+                g.circle_filled(flat(pad.at), pad.drill as f32 * 0.5 * scale, ink);
+            }
+        }
+        for d in &p.circuit.components {
+            let Some(pads) = b.parts.get(&d.id) else {
+                continue;
+            };
+            let a = pads[0].at;
+            let end = pads[pads.len() - 1].at;
+            let z = if self.preview { 260. } else { 0. };
+            let (u, v) = (project(a, z), project(end, z));
+            let c = if selected == Some(d.id) { cyan } else { gold };
+            if pads.len() == 2 {
+                line(flat(a), u, 35. * scale, pale);
+                line(flat(end), v, 35. * scale, pale);
+                line(u, v, 35. * scale, if pcb { pale } else { rgb(82, 91, 104) });
+                let width = (200. * scale).clamp(9., 42.);
+                line(u.lerp(v, 0.22), u.lerp(v, 0.78), width + 2., ink);
+                line(
+                    u.lerp(v, 0.23),
+                    u.lerp(v, 0.77),
+                    width,
+                    if d.definition == Resistor {
+                        rgb(217, 171, 105)
+                    } else {
+                        rgb(55, 72, 88)
+                    },
+                );
+            } else {
+                for pad in pads {
+                    line(flat(pad.at), project(pad.at, z), 35. * scale, pale)
+                }
+                for pair in pads.windows(2) {
+                    line(
+                        project(pair[0].at, z),
+                        project(pair[1].at, z),
+                        100. * scale,
+                        rgb(42, 49, 54),
+                    )
+                }
+            }
+            g.circle_stroke(
+                flat(a),
+                110. * scale,
+                Stroke::new(1.5, if pcb { Color32::WHITE } else { ink }),
+            );
+            let at = u.lerp(v, 0.5) - vec2(0., (160. * scale).max(17.));
+            g.rect_filled(
+                Rect::from_center_size(at, vec2(d.name.len() as f32 * 7. + 10., 16.)),
+                2.,
+                ink,
+            );
+            label(at, d.name.clone(), c);
+        }
+        if self.preview {
+            return false;
+        }
+        let Some(pos) = r.hover_pos() else {
+            return false;
+        };
+        let delta = (pos - center) / scale + vec2(w, h) * 0.5;
+        let step = if pcb { 50. } else { PITCH as f32 };
+        let snap = |v: f32| ((v / step).round() * step) as i32;
+        let mut pt = [snap(delta.x), snap(delta.y)];
+        let mut hit = None;
+        let mut best = 12.;
+        for (id, pads) in &b.parts {
+            for (i, pad) in pads.iter().enumerate() {
+                let dist = flat(pad.at).distance(pos);
+                if dist < best {
+                    best = dist;
+                    hit = Some((*id, i));
+                    if pcb {
+                        pt = pad.at
+                    }
+                }
+            }
+        }
+        if pcb && hit.is_none() {
+            for v in b
+                .vias
+                .iter()
+                .map(|v| v.at)
+                .chain(b.tracks.iter().flat_map(|t| [t.a, t.b]))
+            {
+                let dist = flat(v).distance(pos);
+                if dist < best {
+                    best = dist;
+                    pt = v
+                }
+            }
+        }
+        let pin = hit
+            .and_then(|(id, i)| {
+                p.circuit
+                    .components
+                    .iter()
+                    .find(|d| d.id == id)
+                    .map(|d| format!("{} · {}", d.name, i + 1))
+            })
+            .unwrap_or_default();
+        label(
+            rect.left_bottom() + vec2(150., -13.),
+            format!(
+                "{:.2} × {:.2} mm  {pin}",
+                pt[0] as f32 / 100.,
+                pt[1] as f32 / 100.
+            ),
+            pale,
+        );
+        let mark = |v| {
+            g.circle_stroke(
+                flat(v),
+                6.,
+                Stroke::new(2., if pcb { cyan } else { rgb(151, 42, 141) }),
+            );
+        };
+        mark(pt);
+        if let Some(a) = self.pending {
+            line(flat(a), flat(pt), 2., gold)
+        }
+        let click = r.clicked();
+        match self.tool {
+            Action::Place => {
+                if let Some(d) = p.circuit.components.iter().find(|d| Some(d.id) == selected) {
+                    if let Some(existing) = b.parts.get(&d.id) {
+                        let [x, y] = existing[0].at;
+                        let mut pads = existing.clone();
+                        for pad in &mut pads {
+                            pad.at = [pt[0] + pad.at[0] - x, pt[1] + pad.at[1] - y];
+                            mark(pad.at);
+                        }
+                        if click {
+                            b.parts.insert(d.id, pads);
+                        }
+                        return click;
+                    }
+                    let mut pads = vec![];
+                    for i in 0..d.terminals.len() {
+                        let (x, y) = if d.terminals.len() == 2 {
+                            (i as i32 * self.pitch, 0)
+                        } else {
+                            ((i / 2) as i32, (i % 2) as i32 * self.pitch)
+                        };
+                        let (x, y) = if self.vertical { (y, x) } else { (x, y) };
+                        let v = [pt[0] + x * PITCH, pt[1] + y * PITCH];
+                        mark(v);
+                        pads.push(Pad::new(v));
+                    }
+                    if click {
+                        b.parts.insert(d.id, pads);
+                        return true;
+                    }
+                }
+            }
+            Action::Route if click => {
+                if let Some(a) = self.pending.take() {
+                    b.tracks.push(Track {
+                        a,
+                        b: pt,
+                        back: pcb && self.back,
+                        width: if pcb { self.width } else { 50 },
+                    });
+                    return true;
+                }
+                self.pending = Some(pt)
+            }
+            Action::Via if click && pcb => {
+                b.vias.push(Pad {
+                    at: pt,
+                    diameter: 100,
+                    drill: 50,
+                });
+                return true;
+            }
+            Action::Remove if click => {
+                if let Some((id, _)) = hit {
+                    b.parts.remove(&id);
+                    return true;
+                }
+                if let Some(i) = b.vias.iter().position(|v| v.at == pt) {
+                    b.vias.remove(i);
+                    return true;
+                }
+                if let Some(i) = b.tracks.iter().rposition(|t| {
+                    let a = flat(t.a);
+                    let v = flat(t.b) - a;
+                    (!pcb || self.back == t.back)
+                        && (a + v * ((pos - a).dot(v) / v.length_sq()).clamp(0., 1.)).distance(pos)
+                            < 8.
+                }) {
+                    b.tracks.remove(i);
+                    return true;
+                }
+            }
+            _ => (),
+        }
+        false
+    }
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "part": {
+    "id": "lab.r470",
+    "ru": "Резистор 470 Ом",
+    "en": "470 ohm resistor",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 470,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  "asset": "axial.glb"
+}

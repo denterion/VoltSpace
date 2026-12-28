@@ -1,0 +1,11 @@
+/target/
+/dist/
+/book/book/
+/voltspace-settings.json
+/*.volt.json
+/*.cir
+/voltspace-ui.json
+/*.voltspace
+/*.voltspace.bak
+/voltspace-recent.json
+/*.work.json

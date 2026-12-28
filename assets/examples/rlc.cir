@@ -1,0 +1,7 @@
+VoltSpace series RLC step
+V1 input 0 DC 1
+R1 input middle 30
+L1 middle output 10m
+C1 output 0 1u
+.op
+.end

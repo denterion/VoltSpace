@@ -1,0 +1,48 @@
+name: Check Linux release archive
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Expected SHA-256 of Linux tarball on this release tag
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the tagged Linux package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          [[ "$GITHUB_REF_TYPE" == tag && "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          gh release download "$GITHUB_REF_NAME" -p '*linux-x64.tar.gz' -D dist
+          archive=(dist/*.tar.gz)
+          echo "$DIGEST  $archive" | sha256sum -c
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdotool mesa-vulkan-drivers libxkbcommon-x11-0 squashfs-tools
+          bash packaging/appimage.sh "$archive"
+      - name: Launch the extracted AppImage with Xvfb and software Vulkan
+        run: |
+          dist/*.AppImage --appimage-extract >/dev/null
+          xvfb-run -a -s "-screen 0 1280x800x24" bash -ec '
+            ./squashfs-root/AppRun > startup.log 2>&1 &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true" EXIT
+            if ! timeout 90 xdotool search --sync --onlyvisible --name VoltSpace; then cat startup.log; exit 1; fi
+            sleep 12
+            cat startup.log
+            kill -0 "$pid"
+            xdotool search --onlyvisible --name VoltSpace
+          '
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-appimage
+          path: dist/*.AppImage*
+          if-no-files-found: error

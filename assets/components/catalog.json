@@ -1,0 +1,2002 @@
+[
+  {
+    "id": "vs.resistor",
+    "ru": "Резистор",
+    "en": "Resistor",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 1000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.dc-voltage",
+    "ru": "Источник напряжения",
+    "en": "DC voltage source",
+    "prefix": "V",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "VoltageSource",
+    "symbol": "DC",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "U = Uset",
+    "doc_ru": "Идеальный источник. Первый полюс положителен при U > 0.",
+    "doc_en": "Ideal supply. The first terminal is positive for U > 0.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.dc-current",
+    "ru": "Источник тока",
+    "en": "Current source",
+    "prefix": "I",
+    "category": "Source",
+    "pins": [
+      "OUT",
+      "RET"
+    ],
+    "nominal": 0.001,
+    "unit": "A",
+    "model": "CurrentSource",
+    "symbol": "I",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "I = Iset",
+    "doc_ru": "Задаёт ток от OUT к RET независимо от напряжения.",
+    "doc_en": "Sets current from OUT to RET independently of voltage.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.capacitor",
+    "ru": "Конденсатор",
+    "en": "Capacitor",
+    "prefix": "C",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 1e-07,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C",
+    "package": "Film",
+    "limits": [
+      50.0,
+      0.25,
+      0.2
+    ],
+    "dimensions_mm": [
+      7,
+      4,
+      6
+    ],
+    "material": "polyester",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Неполярный. В установившемся режиме ток равен нулю.",
+    "doc_en": "Nonpolar. Current is zero at DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.led",
+    "ru": "Светодиод",
+    "en": "LED",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 1.9,
+    "unit": "V",
+    "model": "Led",
+    "symbol": "LED",
+    "package": "Led",
+    "limits": [
+      3.0,
+      0.02,
+      0.06
+    ],
+    "dimensions_mm": [
+      5,
+      5,
+      8
+    ],
+    "material": "epoxy / GaAsP",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Первый вывод — анод, второй — катод. Номинал задаёт порог.",
+    "doc_en": "Anode first, cathode second. The nominal sets the knee voltage.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.rheostat",
+    "ru": "Переменный резистор",
+    "en": "Variable resistor",
+    "prefix": "RV",
+    "category": "Passive",
+    "pins": [
+      "A",
+      "W"
+    ],
+    "nominal": 5000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R↗",
+    "package": "Trimmer",
+    "limits": [
+      30.0,
+      0.05,
+      0.2
+    ],
+    "dimensions_mm": [
+      10,
+      10,
+      7
+    ],
+    "material": "ceramic / polymer",
+    "formula": "U = I Reff",
+    "doc_ru": "Двухвыводный реостат. Меняйте действующее сопротивление в свойствах.",
+    "doc_en": "Two-terminal rheostat. Edit the effective resistance in the inspector.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.potentiometer",
+    "ru": "Потенциометр",
+    "en": "Potentiometer",
+    "prefix": "RP",
+    "category": "Passive",
+    "pins": [
+      "A",
+      "B",
+      "W"
+    ],
+    "nominal": 10000.0,
+    "unit": "Ω",
+    "model": "Potentiometer",
+    "symbol": "POT",
+    "package": "Trimmer",
+    "limits": [
+      30.0,
+      0.05,
+      0.2
+    ],
+    "dimensions_mm": [
+      10,
+      10,
+      7
+    ],
+    "material": "ceramic / polymer",
+    "formula": "R(A,W) = kR, R(W,B) = (1−k)R",
+    "doc_ru": "A и B — края дорожки, W — движок. Ток измеряется на A.",
+    "doc_en": "A and B are track ends. W is the wiper. Current is measured at A.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.electrolytic",
+    "ru": "Электролитический конденсатор",
+    "en": "Electrolytic capacitor",
+    "prefix": "CE",
+    "category": "Passive",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 0.00047,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C+",
+    "package": "Electrolytic",
+    "limits": [
+      16.0,
+      0.5,
+      0.3
+    ],
+    "dimensions_mm": [
+      8,
+      8,
+      12
+    ],
+    "material": "Al / polymer",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Полоса отмечает минус. Обратная полярность вызывает предупреждение. В DC разомкнут.",
+    "doc_en": "Stripe marks negative. Reverse bias raises a warning. Open in DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.inductor",
+    "ru": "Катушка индуктивности",
+    "en": "Inductor",
+    "prefix": "L",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 0.001,
+    "unit": "H",
+    "model": "Inductor",
+    "symbol": "L",
+    "package": "Coil",
+    "limits": [
+      24.0,
+      0.5,
+      0.5
+    ],
+    "dimensions_mm": [
+      12,
+      6,
+      6
+    ],
+    "material": "Cu / ferrite",
+    "formula": "U = L dI/dt",
+    "doc_ru": "Идеальная катушка. В DC моделируется ветвью с нулевым напряжением.",
+    "doc_en": "Ideal coil represented by a zero-voltage branch at DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.thermistor",
+    "ru": "Термистор NTC",
+    "en": "NTC thermistor",
+    "prefix": "RT",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 10000.0,
+    "unit": "Ω",
+    "model": "Unavailable",
+    "symbol": "NTC",
+    "package": "Disc",
+    "limits": [
+      24.0,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "R = R25 exp(B(1/T − 1/298.15))",
+    "doc_ru": "Номинал при 25 °C. Нужны температура и коэффициент B.",
+    "doc_en": "Nominal at 25 °C. Requires temperature and beta coefficient.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.photoresistor",
+    "ru": "Фоторезистор",
+    "en": "Photoresistor",
+    "prefix": "RL",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 20000.0,
+    "unit": "Ω",
+    "model": "Unavailable",
+    "symbol": "LDR",
+    "package": "Disc",
+    "limits": [
+      24.0,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "R = Rref (E/Eref)^−γ",
+    "doc_ru": "Сопротивление при опорной освещённости. Нужна модель освещения.",
+    "doc_en": "Resistance at reference illuminance. Requires a light model.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ac-voltage",
+    "ru": "Источник переменного напряжения",
+    "en": "AC voltage source",
+    "prefix": "VA",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "AcVoltage",
+    "symbol": "AC",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "U(t) = A sin(2πft)",
+    "doc_ru": "Пиковая амплитуда синусоиды. Частота задаётся в Transient. В DC напряжение равно нулю.",
+    "doc_en": "Sine peak amplitude. Set frequency in Transient. DC voltage is zero.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.battery",
+    "ru": "Батарея",
+    "en": "Battery",
+    "prefix": "BT",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 9.0,
+    "unit": "V",
+    "model": "VoltageSource",
+    "symbol": "BAT",
+    "package": "Battery",
+    "limits": [
+      12.0,
+      0.5,
+      4.5
+    ],
+    "dimensions_mm": [
+      26,
+      17,
+      48
+    ],
+    "material": "steel / Zn",
+    "formula": "U = E",
+    "doc_ru": "Идеальная ЭДС без учёта старения, разряда и внутреннего сопротивления.",
+    "doc_en": "Ideal EMF without ageing, discharge or internal resistance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.pulse",
+    "ru": "Генератор импульсов",
+    "en": "Pulse generator",
+    "prefix": "VP",
+    "category": "Source",
+    "pins": [
+      "OUT",
+      "GND"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "PULSE",
+    "package": "Supply",
+    "limits": [
+      10.0,
+      0.1,
+      1.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "U = A if t mod T < τ else 0",
+    "doc_ru": "Прямоугольные импульсы. Требуются период и длительность.",
+    "doc_en": "Rectangular pulses require period and pulse width.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.function",
+    "ru": "Функциональный генератор",
+    "en": "Function generator",
+    "prefix": "FG",
+    "category": "Source",
+    "pins": [
+      "OUT",
+      "GND"
+    ],
+    "nominal": 1.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "FUNC",
+    "package": "Supply",
+    "limits": [
+      10.0,
+      0.1,
+      1.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "U(t) = A f(t) + U0",
+    "doc_ru": "Уровень амплитуды произвольной формы. Нужен временной анализ.",
+    "doc_en": "Arbitrary waveform amplitude. Requires a time-domain engine.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.vcvs",
+    "ru": "Управляемый источник напряжения",
+    "en": "Voltage-controlled voltage source",
+    "prefix": "E",
+    "category": "Source",
+    "pins": [
+      "OUT+",
+      "OUT-",
+      "IN+",
+      "IN-"
+    ],
+    "nominal": 2.0,
+    "unit": "V/V",
+    "model": "Vcvs",
+    "symbol": "VCVS",
+    "package": "Chip",
+    "limits": [
+      30.0,
+      0.2,
+      2.0
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Uout = k Uin",
+    "doc_ru": "Напряжение на выходной паре пропорционально разности IN+ и IN−.",
+    "doc_en": "Output voltage is proportional to the IN+ minus IN− voltage.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.vccs",
+    "ru": "Управляемый источник тока",
+    "en": "Voltage-controlled current source",
+    "prefix": "G",
+    "category": "Source",
+    "pins": [
+      "OUT+",
+      "OUT-",
+      "IN+",
+      "IN-"
+    ],
+    "nominal": 0.01,
+    "unit": "S",
+    "model": "Vccs",
+    "symbol": "VCCS",
+    "package": "Chip",
+    "limits": [
+      30.0,
+      0.2,
+      2.0
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Iout = g Uin",
+    "doc_ru": "Крутизна задаётся в сименсах. Ток направлен от OUT+ к OUT−.",
+    "doc_en": "Transconductance in siemens. Current flows from OUT+ to OUT−.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.diode",
+    "ru": "Диод",
+    "en": "Diode",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 0.7,
+    "unit": "V",
+    "model": "Shockley",
+    "symbol": "D",
+    "package": "Diode",
+    "limits": [
+      50.0,
+      1.0,
+      1.0
+    ],
+    "dimensions_mm": [
+      5,
+      2,
+      2
+    ],
+    "material": "Si / epoxy",
+    "formula": "I = Is expm1(U/VT)",
+    "doc_ru": "Vf при 1 мА, 300,15 K. Без пробоя и последовательного сопротивления.",
+    "doc_en": "Vf at 1 mA, 300.15 K. No breakdown or series resistance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.zener",
+    "ru": "Стабилитрон",
+    "en": "Zener diode",
+    "prefix": "DZ",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 5.1,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "ZD",
+    "package": "Diode",
+    "limits": [
+      5.1,
+      0.08,
+      0.5
+    ],
+    "dimensions_mm": [
+      5,
+      2,
+      2
+    ],
+    "material": "Si / epoxy",
+    "formula": "Ureverse ≈ Vz in breakdown",
+    "doc_ru": "Номинал задаёт обратное напряжение стабилизации. Нужна модель пробоя.",
+    "doc_en": "Nominal is the reverse regulation voltage. Requires breakdown modelling.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.bridge",
+    "ru": "Диодный мост",
+    "en": "Bridge rectifier",
+    "prefix": "BR",
+    "category": "Semiconductor",
+    "pins": [
+      "+",
+      "-",
+      "AC1",
+      "AC2"
+    ],
+    "nominal": 0.7,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "BR",
+    "package": "Bridge",
+    "limits": [
+      100.0,
+      1.0,
+      2.0
+    ],
+    "dimensions_mm": [
+      12,
+      8,
+      4
+    ],
+    "material": "polymer / Cu",
+    "formula": "Uout ≈ max(0,abs(Uin)−2Vf)",
+    "doc_ru": "Два входа AC и два выхода DC. Номинал — падение одного диода.",
+    "doc_en": "Two AC inputs and two DC outputs. Nominal is one diode drop.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.npn",
+    "ru": "Транзистор NPN",
+    "en": "NPN transistor",
+    "prefix": "Q",
+    "category": "Semiconductor",
+    "pins": [
+      "C",
+      "E",
+      "B"
+    ],
+    "nominal": 100.0,
+    "unit": "A/A",
+    "model": "Npn",
+    "symbol": "NPN",
+    "package": "Transistor",
+    "limits": [
+      40.0,
+      0.2,
+      0.5
+    ],
+    "dimensions_mm": [
+      5,
+      4,
+      5
+    ],
+    "material": "Si / epoxy",
+    "formula": "Ebers–Moll, βF = nominal, βR = 1, Is = 10 fA",
+    "doc_ru": "Коллектор, эмиттер и база. Номинал — усиление тока в активной области.",
+    "doc_en": "Collector, emitter and base. Nominal is active-region current gain.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.pnp",
+    "ru": "Транзистор PNP",
+    "en": "PNP transistor",
+    "prefix": "Q",
+    "category": "Semiconductor",
+    "pins": [
+      "C",
+      "E",
+      "B"
+    ],
+    "nominal": 100.0,
+    "unit": "A/A",
+    "model": "Pnp",
+    "symbol": "PNP",
+    "package": "Transistor",
+    "limits": [
+      40.0,
+      0.2,
+      0.5
+    ],
+    "dimensions_mm": [
+      5,
+      4,
+      5
+    ],
+    "material": "Si / epoxy",
+    "formula": "Ebers–Moll, βF = nominal, βR = 1, Is = 10 fA",
+    "doc_ru": "Комплементарный биполярный прибор. Нужна модель переходов.",
+    "doc_en": "Complementary bipolar device. Requires a junction model.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.mosfet",
+    "ru": "Полевой транзистор MOSFET",
+    "en": "N-channel MOSFET",
+    "prefix": "M",
+    "category": "Semiconductor",
+    "pins": [
+      "D",
+      "S",
+      "G"
+    ],
+    "nominal": 2.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "NMOS",
+    "package": "Transistor",
+    "limits": [
+      30.0,
+      2.0,
+      1.0
+    ],
+    "dimensions_mm": [
+      5,
+      4,
+      5
+    ],
+    "material": "Si / epoxy",
+    "formula": "Id ≈ K max(0,Vgs−Vth)²",
+    "doc_ru": "Сток, исток и затвор. Номинал задаёт порог затвора.",
+    "doc_en": "Drain, source and gate. Nominal sets gate threshold.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.opamp",
+    "ru": "Операционный усилитель",
+    "en": "Operational amplifier",
+    "prefix": "U",
+    "category": "Semiconductor",
+    "pins": [
+      "OUT",
+      "V-",
+      "IN+",
+      "IN-",
+      "V+"
+    ],
+    "nominal": 100000.0,
+    "unit": "V/V",
+    "model": "Unavailable",
+    "symbol": "OP",
+    "package": "Chip",
+    "limits": [
+      30.0,
+      0.03,
+      0.5
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Uout = clamp(A ΔU,V−,V+)",
+    "doc_ru": "Дифференциальные входы и две шины питания. Номинал — усиление без обратной связи.",
+    "doc_en": "Differential inputs and two supply rails. Nominal is open-loop gain.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.transformer",
+    "ru": "Трансформатор",
+    "en": "Transformer",
+    "prefix": "T",
+    "category": "Electromechanical",
+    "pins": [
+      "P1",
+      "P2",
+      "S1",
+      "S2"
+    ],
+    "nominal": 2.0,
+    "unit": "1",
+    "model": "Unavailable",
+    "symbol": "TR",
+    "package": "Transformer",
+    "limits": [
+      24.0,
+      1.0,
+      12.0
+    ],
+    "dimensions_mm": [
+      25,
+      20,
+      16
+    ],
+    "material": "Fe / Cu",
+    "formula": "Up/Us = Np/Ns",
+    "doc_ru": "Номинал — отношение витков. Первичная и вторичная обмотки изолированы.",
+    "doc_en": "Nominal is turns ratio. Primary and secondary windings are isolated.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.relay",
+    "ru": "Реле",
+    "en": "Relay",
+    "prefix": "K",
+    "category": "Electromechanical",
+    "pins": [
+      "A1",
+      "A2",
+      "COM",
+      "NO",
+      "NC"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "CoilRelay",
+    "symbol": "K",
+    "package": "Relay",
+    "limits": [
+      24.0,
+      1.0,
+      12.0
+    ],
+    "dimensions_mm": [
+      18,
+      10,
+      15
+    ],
+    "material": "polymer / Cu",
+    "formula": "Rcoil = 125 Ω, NO if |Ucoil| ≥ 0.8 Un, Ron = 10 mΩ, Roff = 1 GΩ",
+    "doc_ru": "Приближённое пороговое реле без гистерезиса и задержки.",
+    "doc_en": "Approximate threshold relay without hysteresis or delay.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.switch",
+    "ru": "Выключатель",
+    "en": "Switch",
+    "prefix": "S",
+    "category": "Electromechanical",
+    "pins": [
+      "A",
+      "B"
+    ],
+    "nominal": 0.0,
+    "unit": "0/1",
+    "model": "Switch",
+    "symbol": "SW",
+    "package": "Lever",
+    "limits": [
+      24.0,
+      1.0,
+      12.0
+    ],
+    "dimensions_mm": [
+      12,
+      7,
+      10
+    ],
+    "material": "polymer / Cu",
+    "formula": "R = 0.01 Ω (1), 1 GΩ (0)",
+    "doc_ru": "1 замыкает контакт, 0 размыкает. Конечные сопротивления обоих состояний.",
+    "doc_en": "1 closes the contact, 0 opens it. Both states have finite resistance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.spdt",
+    "ru": "Переключатель",
+    "en": "Changeover switch",
+    "prefix": "SA",
+    "category": "Electromechanical",
+    "pins": [
+      "COM",
+      "A",
+      "B"
+    ],
+    "nominal": 0.0,
+    "unit": "0/1",
+    "model": "Spdt",
+    "symbol": "SPDT",
+    "package": "Lever",
+    "limits": [
+      24.0,
+      1.0,
+      12.0
+    ],
+    "dimensions_mm": [
+      12,
+      7,
+      10
+    ],
+    "material": "polymer / Cu",
+    "formula": "COM → A (0), B (1)",
+    "doc_ru": "0 выбирает A, 1 выбирает B. Ток измеряется в ветви COM–A.",
+    "doc_en": "0 selects A and 1 selects B. Current is measured on COM–A.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.button",
+    "ru": "Кнопка",
+    "en": "Push button",
+    "prefix": "SB",
+    "category": "Electromechanical",
+    "pins": [
+      "COM",
+      "NO"
+    ],
+    "nominal": 0.0,
+    "unit": "0/1",
+    "model": "Switch",
+    "symbol": "PB",
+    "package": "Button",
+    "limits": [
+      12.0,
+      0.2,
+      1.0
+    ],
+    "dimensions_mm": [
+      6,
+      6,
+      5
+    ],
+    "material": "polymer / Cu",
+    "formula": "R = 0.01 Ω (1), 1 GΩ (0)",
+    "doc_ru": "Статическое состояние. 1 соответствует нажатой кнопке, 0 отпущенной.",
+    "doc_en": "Static state. 1 means pressed, 0 released.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.fuse",
+    "ru": "Предохранитель 217 · 0,5 А",
+    "en": "Fuse 217 · 0.5 A",
+    "prefix": "F",
+    "category": "Electromechanical",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 0.2065,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "F",
+    "package": "Fuse",
+    "limits": [
+      32.0,
+      0.5,
+      0.3
+    ],
+    "dimensions_mm": [
+      20,
+      5,
+      5
+    ],
+    "material": "glass / alloy",
+    "formula": "Rcold = 0.2065 Ω, I²t = 0.215 A²s",
+    "doc_ru": "Номинал в редакторе — холодное сопротивление. Плавление при импульсной перегрузке для 0,2065 Ом только в тепловом режиме.",
+    "doc_en": "Edit cold resistance. Pulse melting applies at 0.2065 ohm in thermal mode only.",
+    "source": "Littelfuse 217 .500, R and I²t · https://www.littelfuse.com/assetdocs/littelfuse-fuse-217-datasheet · VS educational limits",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.motor",
+    "ru": "Электродвигатель",
+    "en": "DC motor",
+    "prefix": "M",
+    "category": "Electromechanical",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 6.0,
+    "unit": "V",
+    "model": "DcMotor",
+    "symbol": "M",
+    "package": "Motor",
+    "limits": [
+      9.0,
+      0.8,
+      4.0
+    ],
+    "dimensions_mm": [
+      24,
+      12,
+      12
+    ],
+    "material": "steel / Cu",
+    "formula": "R = Un / 0.8 A, Ke = Kt = 0.02, B = Ke Kt / (3 R), ω = Kt I / B",
+    "doc_ru": "Приближённый стационарный двигатель с вязкой нагрузкой. Без инерции и индуктивности.",
+    "doc_en": "Approximate steady motor with viscous load. No inertia or armature inductance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.solenoid",
+    "ru": "Соленоид",
+    "en": "Solenoid",
+    "prefix": "Y",
+    "category": "Electromechanical",
+    "pins": [
+      "A1",
+      "A2"
+    ],
+    "nominal": 12.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "SOL",
+    "package": "Solenoid",
+    "limits": [
+      12.0,
+      0.5,
+      6.0
+    ],
+    "dimensions_mm": [
+      22,
+      14,
+      14
+    ],
+    "material": "steel / Cu",
+    "formula": "F = I² (dL/dx)/2",
+    "doc_ru": "Катушка с подвижным сердечником. Требуется зависимость индуктивности от положения.",
+    "doc_en": "Moving core. Requires position-dependent inductance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.lamp",
+    "ru": "Лампа накаливания",
+    "en": "Incandescent lamp",
+    "prefix": "HL",
+    "category": "Electromechanical",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 6.0,
+    "unit": "V",
+    "model": "HotLamp",
+    "symbol": "LAMP",
+    "package": "Bulb",
+    "limits": [
+      6.0,
+      0.3,
+      1.8
+    ],
+    "dimensions_mm": [
+      10,
+      10,
+      20
+    ],
+    "material": "glass / W",
+    "formula": "R = Un² / 1.8 W",
+    "doc_ru": "Приближение нагретой нити при номинальной мощности 1,8 Вт.",
+    "doc_en": "Hot filament approximation at 1.8 W nominal power.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.and",
+    "ru": "Логический AND",
+    "en": "AND gate",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A",
+      "B"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "And",
+    "symbol": "AND",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = A ∧ B",
+    "doc_ru": "Статическая логика. Порог — половина заданного высокого уровня относительно GND.",
+    "doc_en": "Static logic. Threshold is half the configured high level relative to GND.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.or",
+    "ru": "Логический OR",
+    "en": "OR gate",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A",
+      "B"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Or",
+    "symbol": "OR",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = A ∨ B",
+    "doc_ru": "Статическая логика. Порог — половина заданного высокого уровня относительно GND.",
+    "doc_en": "Static logic. Threshold is half the configured high level relative to GND.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.not",
+    "ru": "Логический NOT",
+    "en": "NOT gate",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Not",
+    "symbol": "NOT",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = ¬A",
+    "doc_ru": "Статическая логика. Порог — половина заданного высокого уровня относительно GND.",
+    "doc_en": "Static logic. Threshold is half the configured high level relative to GND.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.nand",
+    "ru": "Логический NAND",
+    "en": "NAND gate",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A",
+      "B"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Nand",
+    "symbol": "NAND",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = ¬(A ∧ B)",
+    "doc_ru": "Статическая логика. Порог — половина заданного высокого уровня относительно GND.",
+    "doc_en": "Static logic. Threshold is half the configured high level relative to GND.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.nor",
+    "ru": "Логический NOR",
+    "en": "NOR gate",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A",
+      "B"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Nor",
+    "symbol": "NOR",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = ¬(A ∨ B)",
+    "doc_ru": "Статическая логика. Порог — половина заданного высокого уровня относительно GND.",
+    "doc_en": "Static logic. Threshold is half the configured high level relative to GND.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.xor",
+    "ru": "Логический XOR",
+    "en": "XOR gate",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A",
+      "B"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Xor",
+    "symbol": "XOR",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = A ⊕ B",
+    "doc_ru": "Статическая логика. Порог — половина заданного высокого уровня относительно GND.",
+    "doc_en": "Static logic. Threshold is half the configured high level relative to GND.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.d-flipflop",
+    "ru": "D-триггер",
+    "en": "D flip-flop",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Q",
+      "GND",
+      "D",
+      "CLK",
+      "/Q"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "D-FF",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Qnext = D on rising CLK",
+    "doc_ru": "Событийная модель в цифровом анализаторе. Qnext = D on rising CLK",
+    "doc_en": "Event model in digital analyzer. Qnext = D on rising CLK",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.jk-flipflop",
+    "ru": "JK-триггер",
+    "en": "JK flip-flop",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Q",
+      "GND",
+      "J",
+      "K",
+      "CLK",
+      "/Q"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "JK-FF",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Qnext = J ¬Q ∨ ¬K Q",
+    "doc_ru": "Событийная модель в цифровом анализаторе. Qnext = J ¬Q ∨ ¬K Q",
+    "doc_en": "Event model in digital analyzer. Qnext = J ¬Q ∨ ¬K Q",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.rs-latch",
+    "ru": "RS-триггер",
+    "en": "SR latch",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Q",
+      "GND",
+      "S",
+      "R",
+      "/Q"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "SR",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Qnext = S ∨ (Q ∧ ¬R), S R = 0",
+    "doc_ru": "Событийная модель в цифровом анализаторе. Qnext = S ∨ (Q ∧ ¬R), S R = 0",
+    "doc_en": "Event model in digital analyzer. Qnext = S ∨ (Q ∧ ¬R), S R = 0",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.clock",
+    "ru": "Тактовый генератор",
+    "en": "Clock generator",
+    "prefix": "CLK",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND"
+    ],
+    "nominal": 1000.0,
+    "unit": "Hz",
+    "model": "Unavailable",
+    "symbol": "CLK",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "T = 1/f",
+    "doc_ru": "Событийная модель в цифровом анализаторе. T = 1/f",
+    "doc_en": "Event model in digital analyzer. T = 1/f",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.logic-indicator",
+    "ru": "Логический индикатор",
+    "en": "Logic indicator",
+    "prefix": "H",
+    "category": "Digital",
+    "pins": [
+      "IN",
+      "GND"
+    ],
+    "nominal": 2.5,
+    "unit": "V",
+    "model": "Indicator",
+    "symbol": "BIT",
+    "package": "Display",
+    "limits": [
+      5.5,
+      0.01,
+      0.05
+    ],
+    "dimensions_mm": [
+      12,
+      8,
+      5
+    ],
+    "material": "polymer / Cu",
+    "formula": "bit = Uin ≥ Vth",
+    "doc_ru": "Идеальный высокоомный пробник. Единица при достижении порога.",
+    "doc_en": "Ideal high impedance probe. Reads high at or above the threshold.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.seven-segment",
+    "ru": "Семисегментный индикатор",
+    "en": "Seven-segment display",
+    "prefix": "H",
+    "category": "Digital",
+    "pins": [
+      "A",
+      "K",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "DP"
+    ],
+    "nominal": 1.9,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "7SEG",
+    "package": "Display",
+    "limits": [
+      3.0,
+      0.16,
+      0.4
+    ],
+    "dimensions_mm": [
+      12,
+      8,
+      5
+    ],
+    "material": "polymer / Cu",
+    "formula": "Isegment ≈ max(0,U−Vf)/R",
+    "doc_ru": "Событийная модель в цифровом анализаторе. Isegment ≈ max(0,U−Vf)/R",
+    "doc_en": "Event model in digital analyzer. Isegment ≈ max(0,U−Vf)/R",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ideal-switch",
+    "ru": "Идеальный ключ",
+    "en": "Ideal switch",
+    "prefix": "S",
+    "category": "Electromechanical",
+    "pins": [
+      "A",
+      "B"
+    ],
+    "nominal": 0.0,
+    "unit": "0/1",
+    "model": "IdealSwitch",
+    "symbol": "SW",
+    "package": "Lever",
+    "limits": [
+      24.0,
+      1.0,
+      12.0
+    ],
+    "dimensions_mm": [
+      12,
+      7,
+      10
+    ],
+    "material": "polymer / Cu",
+    "formula": "U = 0 (1), I = 0 (0)",
+    "doc_ru": "1 — идеальная перемычка, 0 — разрыв.",
+    "doc_en": "1 shorts the terminals, 0 opens the circuit.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.xnor",
+    "ru": "Эквивалентность",
+    "en": "Equivalence",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A",
+      "B"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "XNOR",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = ¬(A ⊕ B)",
+    "doc_ru": "Событийная модель. Y = ¬(A ⊕ B)",
+    "doc_en": "Event model. Y = ¬(A ⊕ B)",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.mux",
+    "ru": "Мультиплексор 2:1",
+    "en": "Multiplexer 2:1",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A",
+      "B",
+      "S"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "MUX",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = S ? B : A",
+    "doc_ru": "Событийная модель. Y = S ? B : A",
+    "doc_en": "Event model. Y = S ? B : A",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.demux",
+    "ru": "Демультиплексор 1:2",
+    "en": "Demultiplexer 1:2",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y0",
+      "GND",
+      "Y1",
+      "D",
+      "S"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "DMUX",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y[S] = D, Y[!S] = 0",
+    "doc_ru": "Событийная модель. Y[S] = D, Y[!S] = 0",
+    "doc_en": "Event model. Y[S] = D, Y[!S] = 0",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.decoder",
+    "ru": "Дешифратор 2:4",
+    "en": "Decoder 2:4",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y0",
+      "GND",
+      "Y1",
+      "A0",
+      "Y2",
+      "A1",
+      "Y3"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "DEC",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = 1 << A",
+    "doc_ru": "Событийная модель. Y = 1 << A",
+    "doc_en": "Event model. Y = 1 << A",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.encoder",
+    "ru": "Шифратор 4:2",
+    "en": "Encoder 4:2",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y0",
+      "GND",
+      "Y1",
+      "I0",
+      "VALID",
+      "I1",
+      "I2",
+      "I3"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "ENC",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "one-hot I → Y, VALID",
+    "doc_ru": "Событийная модель. one-hot I → Y, VALID",
+    "doc_en": "Event model. one-hot I → Y, VALID",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.adder",
+    "ru": "Полный сумматор",
+    "en": "Full adder",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "SUM",
+      "GND",
+      "COUT",
+      "A",
+      "B",
+      "CIN"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "FA",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "2 COUT + SUM = A + B + CIN",
+    "doc_ru": "Событийная модель. 2 COUT + SUM = A + B + CIN",
+    "doc_en": "Event model. 2 COUT + SUM = A + B + CIN",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.tristate",
+    "ru": "Буфер с тремя состояниями",
+    "en": "Tri-state buffer",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "D",
+      "EN"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "BUF",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = EN ? D : Z",
+    "doc_ru": "Событийная модель. Y = EN ? D : Z",
+    "doc_en": "Event model. Y = EN ? D : Z",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.hex",
+    "ru": "Дешифратор HEX → 7",
+    "en": "HEX to seven segments",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "A",
+      "GND",
+      "B",
+      "D0",
+      "C",
+      "D1",
+      "D",
+      "D2",
+      "E",
+      "D3",
+      "F",
+      "G"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "HEX",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "D3..D0 → abcdefg",
+    "doc_ru": "Событийная модель. D3..D0 → abcdefg",
+    "doc_en": "Event model. D3..D0 → abcdefg",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.t-flipflop",
+    "ru": "T-триггер",
+    "en": "T flip-flop",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Q",
+      "GND",
+      "T",
+      "CLK",
+      "/Q",
+      "RST"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "T FF",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "RST → 0, ↑CLK: Q ← Q XOR T",
+    "doc_ru": "Событийная модель. RST → 0, ↑CLK: Q ← Q XOR T",
+    "doc_en": "Event model. RST → 0, ↑CLK: Q ← Q XOR T",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.register",
+    "ru": "Регистр 4 бита",
+    "en": "4-bit register",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Q0",
+      "GND",
+      "Q1",
+      "D0",
+      "Q2",
+      "D1",
+      "Q3",
+      "D2",
+      "CLK",
+      "D3"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "REG4",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "↑CLK: Q ← D",
+    "doc_ru": "Событийная модель. ↑CLK: Q ← D",
+    "doc_en": "Event model. ↑CLK: Q ← D",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.counter",
+    "ru": "Счётчик 4 бита",
+    "en": "4-bit counter",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Q0",
+      "GND",
+      "Q1",
+      "RST",
+      "Q2",
+      "EN",
+      "Q3",
+      "CLK"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "CTR4",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "RST → 0, ↑CLK & EN → Q+1 mod 16",
+    "doc_ru": "Событийная модель. RST → 0, ↑CLK & EN → Q+1 mod 16",
+    "doc_en": "Event model. RST → 0, ↑CLK & EN → Q+1 mod 16",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ram",
+    "ru": "ОЗУ 4 × 4",
+    "en": "RAM 4 × 4",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Q0",
+      "GND",
+      "Q1",
+      "A0",
+      "Q2",
+      "A1",
+      "Q3",
+      "D0",
+      "WE",
+      "D1",
+      "OE",
+      "D2",
+      "CLK",
+      "D3"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "RAM",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "↑CLK & WE: M[A] ← D, OE ? M[A] : Z",
+    "doc_ru": "Событийная модель. ↑CLK & WE: M[A] ← D, OE ? M[A] : Z",
+    "doc_en": "Event model. ↑CLK & WE: M[A] ← D, OE ? M[A] : Z",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.logic-input",
+    "ru": "Логический вход",
+    "en": "Logic input",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND"
+    ],
+    "nominal": 1.0,
+    "unit": "code",
+    "model": "Unavailable",
+    "symbol": "IN",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "0,1,2,3 → 0,1,X,Z",
+    "doc_ru": "Событийная модель. 0,1,2,3 → 0,1,X,Z",
+    "doc_en": "Event model. 0,1,2,3 → 0,1,X,Z",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  }
+]

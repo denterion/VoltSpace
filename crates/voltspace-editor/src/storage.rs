@@ -1,0 +1,849 @@
+//! Desktop resources are data, never code. History is separate from live solver output.
+use super::*;
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::Read,
+    time::{Duration, Instant},
+};
+use voltspace_labs::school::Workbook;
+use voltspace_physics::thermal::Profile;
+use voltspace_project::archive::{self, Bundle};
+const INDEX: &str = "voltspace-recent.json";
+const AUTO: &str = ".voltspace-recovery-";
+const INVALID: Error = Error::Invalid("project resources");
+type Pack = Bundle<Workspace, Records>;
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Preferences {
+    plan: analysis::Plan,
+    span: f64,
+    hz: f64,
+    ambient: f64,
+    thermal: bool,
+    suppress_dc: bool,
+    profiles: BTreeMap<Object, Profile>,
+    links: Vec<(Object, Object, f64)>,
+    digital: voltspace_solver::digital::Settings,
+    logic: bool,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Workspace {
+    prefs: Preferences,
+    selected: Option<Object>,
+    zoom: f32,
+    zoom_3d: f32,
+    workbook: Option<Workbook>,
+}
+#[derive(Default, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Records {
+    analysis: Vec<[f64; 3]>,
+    // These fields are displayed only in the archive inspector.
+    volts: BTreeMap<Object, f64>,
+    amperes: BTreeMap<Object, f64>,
+    temperature: BTreeMap<Object, f64>,
+    trace: Vec<(f64, f64)>,
+    component: Option<Object>,
+    reference: Vec<(f64, f64)>,
+}
+fn valid_trace(rows: &[(f64, f64)]) -> bool {
+    rows.len() <= 16384
+        && rows
+            .iter()
+            .all(|(x, y)| x.is_finite() && x.abs() <= 1e15 && y.is_finite() && y.abs() <= 1e25)
+        && rows.windows(2).all(|w| w[0].0 < w[1].0)
+}
+fn validate(p: &Project, s: &Workspace, r: &Records) -> VsResult<()> {
+    let component = |id: &Object| p.circuit.components.iter().any(|d| d.id == *id);
+    let node = |id: &Object| p.layout.positions.contains_key(id);
+    let a = &s.prefs;
+    a.plan.validate(p, &r.analysis)?;
+    let logic = &a.digital;
+    if !(1e-8..=100.).contains(&a.span)
+        || !(1e-3..=1e7).contains(&a.hz)
+        || !(-100.0..=200.).contains(&a.ambient)
+        || !(0.0..=1000.).contains(&s.zoom)
+        || !(0.0001..=1000.).contains(&s.zoom_3d)
+        || !(1..=1_000_000_000_000).contains(&logic.stop_ns)
+        || logic.delay_ns > 1_000_000_000
+        || logic
+            .delays
+            .iter()
+            .any(|(id, t)| !component(id) || *t > 1_000_000_000)
+        || logic.stimuli.len() > 16384
+        || logic
+            .stimuli
+            .iter()
+            .any(|v| !node(&v.node) || v.ns > logic.stop_ns)
+        || !valid_trace(&r.trace)
+        || !valid_trace(&r.reference)
+        || !r.volts.keys().all(node)
+        || !r.amperes.keys().all(component)
+        || !r.temperature.keys().all(component)
+        || r.component.is_some_and(|id| !component(&id))
+        || s.selected.is_some_and(|id| {
+            !component(&id) && !node(&id) && !p.circuit.wires.iter().any(|w| w.id == id)
+        })
+        || r.volts
+            .values()
+            .chain(r.amperes.values())
+            .chain(r.temperature.values())
+            .any(|n| !n.is_finite())
+    {
+        return Err(INVALID);
+    }
+    let expected = voltspace_physics::thermal::Experiment::new(&p.circuit, a.ambient);
+    if expected.parts.keys().ne(a.profiles.keys()) || a.links.len() > 4096 {
+        return Err(INVALID);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for &(x, y, g) in &a.links {
+        if x >= y
+            || !seen.insert((x, y))
+            || !a.profiles.contains_key(&x)
+            || !a.profiles.contains_key(&y)
+            || !(0.0..=2.).contains(&g)
+        {
+            return Err(INVALID);
+        }
+    }
+    for b in a.profiles.values() {
+        if ![b.capacity, b.resistance]
+            .iter()
+            .all(|v| (1e-5..=1e6).contains(v))
+            || !(-0.02..=0.02).contains(&b.slope)
+            || b.block.is_some_and(|(dims, k)| {
+                !(0.01..=20.).contains(&k) || !dims.iter().all(|x| (1e-9..=100.).contains(x))
+            })
+            || [b.max_c, b.open_c]
+                .into_iter()
+                .flatten()
+                .any(|n| !(-100.0..=2000.).contains(&n))
+            || b.overload_seconds
+                .is_some_and(|s| !(0.02..=1e5).contains(&s))
+        {
+            return Err(INVALID);
+        }
+    }
+    if let Some(book) = &s.workbook {
+        if archive::migrate(book.project.clone())? != archive::migrate(p.clone())? {
+            return Err(INVALID);
+        }
+        Workbook::decode(&serde_json::to_vec(book).map_err(|e| Error::Json(e.to_string()))?)?;
+    }
+    Ok(())
+}
+pub(super) struct State {
+    saved: Option<Preferences>,
+    records: Records,
+    reference_changed: bool,
+    recovery: PathBuf,
+    pub inspector: bool,
+    restored: bool,
+}
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            saved: None,
+            records: Records::default(),
+            reference_changed: false,
+            recovery: format!("{AUTO}{}.voltspace", Object::new_v4()).into(),
+            inspector: false,
+            restored: false,
+        }
+    }
+}
+impl Document {
+    fn prefs(&self) -> Preferences {
+        let m = &self.heat.model;
+        let c = &self.session.project().circuit;
+        let mut digital = self.logic.settings.clone();
+        digital.stimuli.retain(|v| {
+            v.ns <= digital.stop_ns
+                && self
+                    .session
+                    .project()
+                    .layout
+                    .positions
+                    .contains_key(&v.node)
+        });
+        digital
+            .delays
+            .retain(|id, _| c.components.iter().any(|d| d.id == *id));
+        Preferences {
+            plan: self.analysis.plan(self.session.project()),
+            span: self.rack.span,
+            hz: self.rack.ac_hz,
+            ambient: m.ambient,
+            thermal: self.heat.active,
+            suppress_dc: m.suppress_dc,
+            profiles: m
+                .parts
+                .iter()
+                .map(|(i, b)| (*i, b.profile.clone()))
+                .collect(),
+            links: m.links.iter().map(|(&(a, b), &k)| (a, b, k)).collect(),
+            digital,
+            logic: self.logic.active,
+        }
+    }
+    pub fn baseline(&mut self) {
+        self.storage.saved = Some(self.prefs())
+    }
+    pub fn extra_dirty(&self) -> bool {
+        self.storage.restored
+            || self.storage.reference_changed
+            || self
+                .storage
+                .saved
+                .as_ref()
+                .is_some_and(|s| *s != self.prefs())
+    }
+    pub fn clear_snapshot(&mut self) {
+        let reference = std::mem::take(&mut self.storage.records.reference);
+        self.storage.records = Records {
+            reference,
+            ..Default::default()
+        };
+    }
+    fn bundle(&self) -> VsResult<Pack> {
+        let project = self.session.project().clone();
+        let session = Workspace {
+            prefs: self.prefs(),
+            selected: self.selected,
+            zoom: self.canvas.zoom,
+            zoom_3d: self.zoom,
+            workbook: self.practice.as_ref().map(|pr| pr.book.clone()),
+        };
+        let mut results = self.storage.records.clone();
+        results.analysis = self.analysis.points();
+        if let Some(data) = self.readings() {
+            results.volts = data
+                .volts
+                .iter()
+                .filter(|(id, _)| project.layout.positions.contains_key(id))
+                .map(|(id, v)| (*id, *v))
+                .collect();
+            results.amperes = data
+                .amperes
+                .iter()
+                .filter(|(id, _)| project.circuit.components.iter().any(|d| d.id == **id))
+                .map(|(id, v)| (*id, *v))
+                .collect();
+        }
+        if self.heat.active {
+            results.temperature = self
+                .heat
+                .model
+                .parts
+                .iter()
+                .map(|(id, b)| (*id, b.mean()))
+                .collect()
+        }
+        if !self.samples.is_empty() {
+            results.trace = self.samples.iter().copied().collect();
+            results.component = self.component().map(|d| d.id);
+        }
+        validate(&project, &session, &results)?;
+        Ok(Pack {
+            project,
+            session,
+            results,
+        })
+    }
+    fn unpack(pack: Pack, file: String, t: Words) -> VsResult<Self> {
+        let Pack {
+            project,
+            session,
+            results,
+        } = pack;
+        validate(&project, &session, &results)?;
+        let mut d = Self::open(project, file, t)?;
+        d.simulate(Mode::Stop, t);
+        let a = session.prefs;
+        d.analysis.restore(a.plan, results.analysis.clone());
+        d.rack.span = a.span;
+        d.rack.ac_hz = a.hz;
+        d.heat.model.ambient = a.ambient;
+        d.heat.active = a.thermal;
+        d.heat.model.suppress_dc = a.suppress_dc;
+        for (id, profile) in a.profiles {
+            d.heat.model.parts.get_mut(&id).ok_or(INVALID)?.profile = profile
+        }
+        d.heat.model.links = a.links.into_iter().map(|(x, y, k)| ((x, y), k)).collect();
+        d.heat.reset();
+        d.logic.settings = a.digital;
+        d.logic.active = a.logic;
+        d.canvas.zoom = session.zoom;
+        d.zoom = session.zoom_3d;
+        d.select(session.selected);
+        d.storage.records = results;
+        if let Some(mut book) = session.workbook {
+            book.project = d.session.project().clone();
+            d.practice = Some(school::Practice::restored(book)?)
+        }
+        d.baseline();
+        Ok(d)
+    }
+    fn checkpoint(&self) -> VsResult<()> {
+        let pack = self.bundle()?;
+        let bytes = pack.encode()?;
+        Pack::decode(&bytes)?;
+        write_atomic(&self.storage.recovery, &bytes)
+    }
+    pub fn clear_recovery(&mut self) {
+        if let Err(e) = fs::remove_file(&self.storage.recovery)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            self.report(e)
+        }
+    }
+    pub fn save_pack(&mut self, path: &Path) -> VsResult<()> {
+        let pack = self.bundle()?;
+        pack.save(path)?;
+        self.storage.records = pack.results;
+        self.storage.reference_changed = false;
+        self.storage.restored = false;
+        self.baseline();
+        if let Some(pr) = &mut self.practice {
+            pr.mark_saved()?
+        }
+        self.clear_recovery();
+        Ok(())
+    }
+    pub fn import_trace(&mut self, path: &Path) -> VsResult<()> {
+        let input = bounded(path, 1_048_576)?;
+        let mut lines = input.lines();
+        if lines.next() != Some("time_s,voltage_V") {
+            return Err(Error::Invalid("CSV: time_s,voltage_V"));
+        }
+        let mut rows = vec![];
+        for line in lines {
+            if rows.len() >= 16384 {
+                return Err(Error::Limit("CSV rows"));
+            }
+            let (a, b) = line.split_once(',').ok_or(INVALID)?;
+            rows.push((
+                a.parse().map_err(|_| INVALID)?,
+                b.parse().map_err(|_| INVALID)?,
+            ))
+        }
+        if rows.len() < 2 || !valid_trace(&rows) {
+            return Err(INVALID);
+        }
+        self.storage.records.reference = rows;
+        self.storage.reference_changed = true;
+        self.storage.inspector = true;
+        Ok(())
+    }
+    pub fn trace_csv(&self) -> VsResult<String> {
+        let rows = if !self.samples.is_empty() {
+            self.samples.iter().copied().collect()
+        } else if !self.storage.records.trace.is_empty() {
+            self.storage.records.trace.clone()
+        } else {
+            self.storage.records.reference.clone()
+        };
+        if rows.len() < 2 || !valid_trace(&rows) {
+            return Err(Error::Invalid("need two voltage samples"));
+        }
+        let mut csv = "time_s,voltage_V\n".to_string();
+        for (t, v) in rows {
+            csv.push_str(&format!("{t},{v}\n"))
+        }
+        Ok(csv)
+    }
+    pub fn archive_window(&mut self, ctx: &Context, palette: Palette, en: bool) {
+        let tr = |ru, english| if en { english } else { ru };
+        if !self.storage.inspector {
+            return;
+        }
+        let r = &self.storage.records;
+        Window::new(tr("Архив проекта", "Project archive"))
+            .open(&mut self.storage.inspector)
+            .default_size(vec2(560., 420.))
+            .vscroll(true)
+            .show(ctx, |ui| {
+                ui.label(tr(
+                    "Снимок из файла · не используется решателем",
+                    "File snapshot · excluded from simulation",
+                ));
+                if !r.analysis.is_empty() {
+                    ui.label(format!(
+                        "{} · {} {}",
+                        tr("Откройте окно анализа", "Open analysis window"),
+                        r.analysis.len(),
+                        tr("точек", "points")
+                    ));
+                }
+                if r.analysis.is_empty()
+                    && r.volts.is_empty()
+                    && r.amperes.is_empty()
+                    && r.temperature.is_empty()
+                    && r.trace.is_empty()
+                    && r.reference.is_empty()
+                {
+                    ui.label(tr("Нет сохранённых измерений", "No saved measurements"));
+                }
+                for (label, rows) in [
+                    (tr("Импорт CSV", "CSV reference"), &r.reference),
+                    (tr("Запись напряжения", "Voltage trace"), &r.trace),
+                ] {
+                    if rows.len() > 1 {
+                        ui.strong(label);
+                        ui.allocate_ui(vec2(ui.available_width(), 168.), |ui| {
+                            instruments::plot(
+                                ui,
+                                rows,
+                                [rows[0].0, rows.last().unwrap().0],
+                                ("s", "V"),
+                                None,
+                                palette,
+                                false,
+                            )
+                        });
+                    }
+                }
+                let c = &self.session.project().circuit;
+                if let Some(part) = c.components.iter().find(|d| Some(d.id) == r.component) {
+                    ui.label(format!("U · {}", part.name));
+                }
+                for n in &c.nodes {
+                    if let Some(v) = r.volts.get(&n.id) {
+                        ui.monospace(format!("{}    {v:.7} V", n.name));
+                    }
+                }
+                for d in &c.components {
+                    if let Some(i) = r.amperes.get(&d.id) {
+                        ui.monospace(format!("{}    {i:.7} A", d.name));
+                    }
+                    if let Some(t) = r.temperature.get(&d.id) {
+                        ui.monospace(format!("{}    {t:.3} °C", d.name));
+                    }
+                }
+            });
+    }
+}
+fn bounded(path: &Path, max: u64) -> VsResult<String> {
+    let mut data = String::new();
+    fs::File::open(path)?
+        .take(max + 1)
+        .read_to_string(&mut data)?;
+    if data.len() as u64 > max {
+        return Err(Error::Limit("text file"));
+    }
+    Ok(data)
+}
+
+pub(super) fn valid_name(name: &str) -> bool {
+    let upper = name.to_ascii_uppercase();
+    !matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        && !((upper.starts_with("COM") || upper.starts_with("LPT"))
+            && upper.len() == 4
+            && upper.as_bytes()[3].is_ascii_digit())
+        && !name.is_empty()
+        && name.len() <= 80
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))
+}
+pub(super) struct Files {
+    pub recent: Vec<String>,
+    pub recoveries: Vec<(String, String)>,
+    last: Instant,
+}
+impl Default for Files {
+    fn default() -> Self {
+        Self {
+            recent: vec![],
+            recoveries: vec![],
+            last: Instant::now(),
+        }
+    }
+}
+impl Files {
+    fn scan(&mut self) -> VsResult<()> {
+        self.recoveries.clear();
+        for e in fs::read_dir(".")? {
+            let e = e?;
+            let file = e.file_name();
+            let Some(name) = file.to_str() else { continue };
+            if let Some(id) = name
+                .strip_prefix(AUTO)
+                .and_then(|s| s.strip_suffix(".voltspace"))
+                && Object::parse_str(id).is_ok()
+                && e.file_type()?.is_file()
+            {
+                let title = Pack::load(&e.path())
+                    .map(|pack| pack.project.name)
+                    .unwrap_or_else(|_| "⚠".into());
+                self.recoveries.push((id.into(), title));
+                if self.recoveries.len() == 64 {
+                    break;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+impl Editor {
+    pub(super) fn init_files(&mut self) -> VsResult<()> {
+        self.files.scan()?;
+        if !self.files.recoveries.is_empty() {
+            self.doc_mut()
+                .note("Файл → Восстановление / File → Recovery");
+        }
+        if Path::new(INDEX).try_exists()? {
+            let names: Vec<String> = serde_json::from_str(&bounded(Path::new(INDEX), 4096)?)
+                .map_err(|e| Error::Json(e.to_string()))?;
+            if names.len() > 10 || !names.iter().all(|s| valid_name(s)) {
+                return Err(INVALID);
+            }
+            self.files.recent = names
+        }
+        Ok(())
+    }
+    pub(super) fn remember(&mut self) {
+        let name = self.filename.clone();
+        self.files.recent.retain(|n| n != &name);
+        self.files.recent.insert(0, name);
+        self.files.recent.truncate(10);
+        if let Err(e) = write_atomic(
+            Path::new(INDEX),
+            &serde_json::to_vec(&self.files.recent).unwrap(),
+        ) {
+            self.doc_mut().report(e)
+        }
+    }
+    pub(super) fn drop_project(&mut self, ctx: &Context) {
+        if ctx.current_pass_index() != 0 || self.dialog.is_some() {
+            return;
+        }
+        let Some(path) = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .map(|f| f.path().to_path_buf())
+                .find(|p| p.extension().is_some_and(|x| x == "voltspace"))
+        }) else {
+            return;
+        };
+        self.filename = path
+            .file_stem()
+            .and_then(|n| n.to_str())
+            .filter(|n| valid_name(n))
+            .unwrap_or("imported")
+            .to_string();
+        // Treat an external file as a copy. Never write back to the source directory.
+        self.load_pack(&path, true)
+    }
+    pub(super) fn autosave(&mut self) {
+        if self.files.last.elapsed() < Duration::from_secs(60) {
+            return;
+        }
+        self.files.last = Instant::now();
+        for d in &mut self.tabs {
+            if d.dirty() {
+                if let Err(e) = d.checkpoint() {
+                    d.report(e)
+                }
+            } else if d.storage.recovery.exists() {
+                d.clear_recovery()
+            }
+        }
+    }
+    pub(super) fn load_pack(&mut self, path: &Path, restore: bool) {
+        let name = self.filename.clone();
+        match Pack::load(path).and_then(|p| Document::unpack(p, name, self.t())) {
+            Ok(mut d) => {
+                d.library = self.doc().library.clone();
+                d.storage.restored = restore;
+                self.tabs.push(d);
+                self.active = self.tabs.len() - 1;
+                if !restore {
+                    self.remember()
+                }
+            }
+            Err(e) => self.doc_mut().report(e),
+        }
+    }
+    pub(super) fn storage_menu(&mut self, ui: &mut Ui) {
+        let tr = if self.settings.english {
+            [
+                "Recent",
+                "Recovery",
+                "Backup…",
+                "Saved results",
+                "Import CSV…",
+                "Export CSV…",
+                "Legacy JSON…",
+                "Export JSON…",
+                "Export glTF…",
+            ]
+        } else {
+            [
+                "Недавние",
+                "Восстановление",
+                "Открыть копию…",
+                "Сохранённые результаты",
+                "Импорт CSV…",
+                "Экспорт CSV…",
+                "Открыть JSON…",
+                "Экспорт JSON…",
+                "Экспорт glTF…",
+            ]
+        };
+        if !self.files.recent.is_empty() {
+            ui.menu_button(tr[0], |ui| {
+                for name in self.files.recent.clone() {
+                    if ui.button(&name).clicked() {
+                        self.filename = name;
+                        self.io(FileAction::Load, false);
+                        ui.close();
+                        break;
+                    }
+                }
+            });
+        }
+        if !self.files.recoveries.is_empty() {
+            ui.menu_button(tr[1], |ui| {
+                for (id, title) in self.files.recoveries.clone() {
+                    let path = format!("{AUTO}{id}.voltspace");
+
+                    if ui.button(format!("{title} · {}", &id[..8])).clicked() {
+                        self.filename = format!("restore-{}", &id[..8]);
+                        self.load_pack(Path::new(&path), true);
+                        ui.close();
+                        break;
+                    }
+                }
+            });
+        }
+        if ui.button(tr[2]).clicked() {
+            self.file_dialog(FileAction::Backup);
+            ui.close()
+        }
+        if ui.button(tr[3]).clicked() {
+            self.doc_mut().storage.inspector = true;
+            ui.close()
+        }
+        for (name, action) in tr[4..].iter().zip([
+            FileAction::CsvIn,
+            FileAction::CsvOut,
+            FileAction::JsonIn,
+            FileAction::JsonOut,
+            FileAction::Gltf,
+        ]) {
+            if ui.button(*name).clicked() {
+                self.file_dialog(action);
+                ui.close()
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn editor() -> Editor {
+        Editor::with_config(Settings::default(), LayoutConfig::default()).unwrap()
+    }
+    fn temporary() -> PathBuf {
+        std::env::temp_dir().join(format!("vs-test-{}.voltspace", Object::new_v4()))
+    }
+    #[test]
+    fn storage_archive_session_and_recovery() {
+        let mut e = editor();
+        let t = e.t();
+        let path = temporary();
+        let recovery = temporary();
+        let d = e.doc_mut();
+        d.storage.recovery = recovery.clone();
+        d.tick(0.1);
+        d.tick(0.1);
+        d.heat.model.ambient = 31.;
+        d.rack.span = 0.024;
+        assert!(d.dirty());
+        e.files.last = Instant::now() - Duration::from_secs(61);
+        e.autosave();
+        assert!(recovery.is_file());
+        let b = Pack::load(&recovery).unwrap();
+        assert_eq!(b.results.trace.len(), 2);
+        let mut restored = Document::unpack(b, "test".into(), t).unwrap();
+        assert_eq!(restored.heat.model.ambient, 31.);
+        assert_eq!(restored.rack.span, 0.024);
+        assert_eq!(restored.mode, Mode::Stop);
+        assert!(restored.readings().is_none());
+        assert!(!restored.storage.records.volts.is_empty());
+        let mut snapshot = restored.bundle().unwrap();
+        snapshot.results.analysis = vec![[0., 0., 0.], [0.001, 2.0, 0.]];
+        let with_curve = Document::unpack(
+            Pack::decode(&snapshot.encode().unwrap()).unwrap(),
+            "test".into(),
+            t,
+        )
+        .unwrap();
+        assert_eq!(with_curve.analysis.points(), snapshot.results.analysis);
+        let csv = temporary();
+        fs::write(&csv, "time_s,voltage_V\n0,3\n1,5\n").unwrap();
+        restored.import_trace(&csv).unwrap();
+        fs::write(&csv, "time_s,voltage_V\n0,NaN\n1,5\n").unwrap();
+        assert!(restored.import_trace(&csv).is_err());
+        fs::remove_file(csv).unwrap();
+        restored.save_pack(&path).unwrap();
+        let mut loaded = Pack::load(&path).unwrap();
+        assert_eq!(loaded.results.reference, [(0., 3.), (1., 5.)]);
+        if let Some(dir) = std::env::var_os("VOLTSPACE_STORAGE_SAMPLES") {
+            fs::copy(&path, Path::new(&dir).join("divider.voltspace")).unwrap();
+        }
+        loaded.session.prefs.span = 0.;
+        assert!(Document::unpack(loaded, "test".into(), t).is_err());
+        e.doc_mut().clear_recovery();
+        assert!(!recovery.exists());
+        fs::remove_file(path).unwrap()
+    }
+    #[test]
+    fn storage_laboratory_logic_and_board() {
+        let mut e = editor();
+        e.laboratory_demo().unwrap();
+        e.counter_demo();
+        e.mounting_demo(true).unwrap();
+        for d in &e.tabs[1..] {
+            let mut b = d.bundle().unwrap();
+            let expected = archive::migrate(b.project.clone()).unwrap();
+            let bytes = b.encode().unwrap();
+            let restored =
+                Document::unpack(Pack::decode(&bytes).unwrap(), "test".into(), e.t()).unwrap();
+            assert_eq!(restored.session.project(), &expected);
+            assert_eq!(restored.logic.settings, d.logic.settings);
+            assert_eq!(d.practice.is_some(), restored.practice.is_some());
+            if let Some(pr) = &restored.practice {
+                assert!(pr.book.replay().is_ok())
+            }
+            b.results.volts.insert(Object::new_v4(), 1.0);
+            assert!(Document::unpack(b, "bad".into(), e.t()).is_err())
+        }
+    }
+    #[test]
+    fn release_examples() {
+        use voltspace_labs::school::Task;
+        use voltspace_solver::{
+            analysis::Control,
+            transient::{Transient, simulate},
+        };
+        let mut e = editor();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/examples/alpha");
+        let export = std::env::var_os("VOLTSPACE_EXPORT_EXAMPLES").is_some();
+        if export {
+            fs::create_dir_all(&root).unwrap();
+        }
+        for (file, lesson) in [
+            ("dc", 1),
+            ("rc", 11),
+            ("rlc", 13),
+            ("rectifier", 17),
+            ("amplifier", 18),
+            ("transformer", 16),
+            ("counter", 0),
+            ("thermal", 0),
+        ] {
+            let path = root.join(format!("{file}.voltspace"));
+            if export {
+                match file {
+                    "counter" => e.counter_demo(),
+                    "thermal" => e.thermal_demo(),
+                    _ => {
+                        let book = Workbook::new(Task::builtin(lesson).unwrap()).unwrap();
+                        let mut p = book.project.clone();
+                        if file == "rectifier" {
+                            let defs = voltspace_components::builtins();
+                            let s = defs.iter().find(|d| d.id == "vs.ac-voltage").unwrap();
+                            let v = &mut p.circuit.components[0];
+                            let mut ac = voltspace_components::instantiate(
+                                s,
+                                "VA1".into(),
+                                v.nodes().to_vec(),
+                            );
+                            ac.id = v.id;
+                            *v = ac;
+                            p.name = "Half-wave rectifier".into();
+                        }
+                        let mut d = Document::open(p, file.into(), e.t()).unwrap();
+                        if lesson == 16 {
+                            d.practice =
+                                Some(super::super::school::Practice::restored(book).unwrap());
+                        }
+                        let probe = match file {
+                            "rectifier" => "R1",
+                            "amplifier" => "Q1",
+                            _ => "C1",
+                        };
+                        d.analysis.open(
+                            d.session
+                                .project()
+                                .circuit
+                                .components
+                                .iter()
+                                .find(|c| c.name == probe)
+                                .map(|c| c.id),
+                        );
+                        e.tabs.push(d);
+                        e.active = e.tabs.len() - 1;
+                    }
+                }
+                fs::write(&path, e.doc().bundle().unwrap().encode().unwrap()).unwrap();
+            }
+            let d = Document::unpack(Pack::load(&path).unwrap(), file.into(), e.t()).unwrap();
+            let p = d.session.project();
+            let solve = || voltspace_solver::solve(&p.circuit, p.simulation).unwrap();
+            match file {
+                "transformer" => {
+                    d.practice.unwrap().book.run().unwrap();
+                }
+                "counter" => assert!(
+                    p.circuit
+                        .components
+                        .iter()
+                        .any(|c| c.spec.as_ref().is_some_and(|s| s.id == "vs.counter"))
+                ),
+                "thermal" => {
+                    assert!(d.heat.active);
+                    solve();
+                }
+                "rectifier" | "rlc" | "rc" => {
+                    let samples = simulate(
+                        &p.circuit,
+                        p.simulation,
+                        &Transient {
+                            stop: 0.02,
+                            max_step: 0.00005,
+                            frequency_hz: 50.,
+                            ..Default::default()
+                        },
+                        &Control::default(),
+                    )
+                    .unwrap();
+                    if file == "rectifier" {
+                        let id = p.circuit.components[1].id;
+                        let mut currents = samples.iter().map(|s| s.state.branches[&id][0].current);
+                        assert!(currents.clone().any(|i| i > 0.003));
+                        assert!(currents.all(|i| i > -1e-6));
+                    }
+                }
+                _ => {
+                    solve();
+                }
+            }
+        }
+    }
+    #[test]
+    fn storage_names() {
+        for s in ["../bad", "bad.exe", "C:\\bad", "LPT1", "aux", ""] {
+            assert!(!valid_name(s))
+        }
+        assert!(valid_name("Урок-2"))
+    }
+}

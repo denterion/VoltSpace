@@ -1,0 +1,80 @@
+name: VoltSpace
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 3
+  CARGO_TERM_COLOR: always
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Cargo.lock against RustSec
+        run: |
+          curl -fsSL --retry 3 https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-gnu-v0.23.0.tgz -o audit.tgz
+          echo "b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59  audit.tgz" | sha256sum -c
+          mkdir audit-tool
+          tar -xzf audit.tgz -C audit-tool
+          "$(find audit-tool -type f -name cargo-audit -print -quit)" audit
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Linux toolchain and manual
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ pkg-config libx11-dev libxkbcommon-x11-0 libxkbcommon-dev libudev-dev ngspice squashfs-tools
+          echo "VOLTSPACE_NGSPICE=/usr/bin/ngspice" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz -o manual.tar.gz
+          echo "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7  manual.tar.gz" | sha256sum -c
+          tar -xzf manual.tar.gz
+          ./mdbook build book
+      - name: Windows toolchain and manual
+        if: runner.os == 'Windows'
+        run: |
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE) { throw 'NSIS unavailable' }
+          "C:\mingw64\bin" >> $env:GITHUB_PATH
+          Invoke-WebRequest https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-pc-windows-msvc.zip -OutFile manual.zip
+          if ((Get-FileHash manual.zip).Hash -ne '8a6b2421aa522de06d746871d2b8fff9c8d71773467e310a4516d2566e7f2de4') { throw 'Unexpected mdBook digest' }
+          Expand-Archive manual.zip md
+          ./md/mdbook.exe build book
+      - run: rustup toolchain install 1.101.0-${{ matrix.target }} --profile minimal --component rustfmt,clippy
+      - run: rustup override set 1.101.0-${{ matrix.target }}
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo build --workspace --locked
+      - run: python packaging/notices.py ${{ matrix.target }} target/notices
+      - if: github.event_name == 'workflow_dispatch'
+        run: cargo build --release --locked -p voltspace-app
+      - if: github.event_name == 'workflow_dispatch' && runner.os == 'Windows'
+        run: python packaging/package.py windows target/release/voltspace-app.exe --nsis "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+      - if: github.event_name == 'workflow_dispatch' && runner.os == 'Linux'
+        run: |
+          python packaging/package.py linux target/release/voltspace-app
+          bash packaging/appimage.sh dist/*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: VoltSpace-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error

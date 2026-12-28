@@ -1,0 +1,9 @@
+[book]
+title = "VoltSpace · Laboratory handbook"
+authors = ["VoltSpace contributors"]
+language = "en"
+src = "src"
+
+[output.html]
+[output.html.search]
+enable = false

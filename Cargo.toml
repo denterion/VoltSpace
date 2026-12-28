@@ -1,0 +1,44 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0-alpha.1"
+license = "GPL-3.0-only"
+edition = "2024"
+rust-version = "1.97.1"
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[workspace.dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "default_app", "std", "multi_threaded", "bevy_winit", "x11", "keyboard", "mouse",
+    "bevy_render", "bevy_core_pipeline", "bevy_pbr", "bevy_light", "bevy_camera", "bevy_mesh",
+    "bevy_material", "bevy_shader", "bevy_color", "bevy_image", "bevy_window", "bevy_mikktspace"
+] }
+bevy_egui = { version = "=0.43.2", default-features = false, features = ["render", "default_fonts"] }
+wgpu = { version = "=30.0.2", default-features = false, features = ["wgsl"] }
+gltf = { version = "=1.4.1", default-features = false, features = ["utils"] }
+nalgebra = { version = "=0.35.0", default-features = false, features = ["std"] }
+faer = { version = "=0.24.4", default-features = false, features = ["std", "linalg"] }
+rayon = "=1.12.0"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+uuid = { version = "=1.30.0", features = ["serde", "v4"] }
+thiserror = "=2.0.24"
+tracing = "=0.1.45"
+voltspace-core = { path = "crates/voltspace-core" }
+voltspace-circuit = { path = "crates/voltspace-circuit" }
+voltspace-components = { path = "crates/voltspace-components" }
+voltspace-solver = { path = "crates/voltspace-solver" }
+voltspace-physics = { path = "crates/voltspace-physics" }
+voltspace-instruments = { path = "crates/voltspace-instruments" }
+voltspace-project = { path = "crates/voltspace-project" }
+voltspace-labs = { path = "crates/voltspace-labs" }
+voltspace-spice = { path = "crates/voltspace-spice" }
+voltspace-api = { path = "crates/voltspace-api" }
+voltspace-i18n = { path = "crates/voltspace-i18n" }
+voltspace-render = { path = "crates/voltspace-render" }
+voltspace-editor = { path = "crates/voltspace-editor" }

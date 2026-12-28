@@ -1,0 +1,54 @@
+[package]
+name = "voltspace-labs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+voltspace-core.workspace = true
+voltspace-project.workspace = true
+voltspace-solver.workspace = true
+rayon.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+voltspace-circuit.workspace = true
+voltspace-components.workspace = true
+voltspace-physics.workspace = true
+
+[dev-dependencies]
+criterion = { version = "=0.8.2", default-features = false }
+voltspace-api.workspace = true
+voltspace-instruments.workspace = true
+voltspace-spice.workspace = true
+
+[[test]]
+name = "dc"
+path = "../../tests/dc.rs"
+
+[[bench]]
+name = "divider"
+path = "../../benchmarks/divider.rs"
+harness = false
+
+[[test]]
+name = "mna"
+path = "../../tests/mna.rs"
+
+[[test]]
+name = "analysis"
+path = "../../tests/analysis.rs"
+
+[features]
+profiling = ["voltspace-solver/profiling"]
+
+[[bench]]
+name = "performance"
+path = "../../benchmarks/performance.rs"
+required-features = ["profiling"]
+harness = false
+
+[[test]]
+name = "verification"
+path = "../../tests/verification.rs"

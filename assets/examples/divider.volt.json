@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "name": "Divider 01",
+  "circuit": {
+    "nodes": [
+      {
+        "id": "bf603e02-868e-57ca-b164-4357b21d060e",
+        "name": "VIN"
+      },
+      {
+        "id": "60efdecb-8810-5231-8e06-3277663cec79",
+        "name": "OUT"
+      },
+      {
+        "id": "88c2cd54-439b-5661-94c4-e409dce4d38b",
+        "name": "RET"
+      },
+      {
+        "id": "5d2ec92c-6f7b-55bc-b4a5-03836a7687eb",
+        "name": "GND"
+      }
+    ],
+    "components": [
+      {
+        "id": "026417e0-0f9b-5299-b7bd-0ba3e7ce4a71",
+        "name": "V1",
+        "definition": "VoltageSource",
+        "terminals": [
+          {
+            "id": "00b02d96-3caa-55b5-a510-44624d964434",
+            "node": "bf603e02-868e-57ca-b164-4357b21d060e"
+          },
+          {
+            "id": "4da0d164-7ec2-5001-80b8-1ee7513965df",
+            "node": "5d2ec92c-6f7b-55bc-b4a5-03836a7687eb"
+          }
+        ],
+        "parameter": {
+          "value_si": 9
+        }
+      },
+      {
+        "id": "de7f665e-2b2a-5619-9430-650d70f10ade",
+        "name": "R1",
+        "definition": "Resistor",
+        "terminals": [
+          {
+            "id": "f339cf62-21e7-5fae-93ef-1fd0ba0814a0",
+            "node": "bf603e02-868e-57ca-b164-4357b21d060e"
+          },
+          {
+            "id": "5a7b22f5-a52c-5138-b8fa-1163fcc504cf",
+            "node": "60efdecb-8810-5231-8e06-3277663cec79"
+          }
+        ],
+        "parameter": {
+          "value_si": 1000
+        }
+      },
+      {
+        "id": "66e5f70d-98dc-5dc8-93e6-7ab361eefc8f",
+        "name": "R2",
+        "definition": "Resistor",
+        "terminals": [
+          {
+            "id": "db33f7b9-e8e6-5af4-80fb-8e812b0409d3",
+            "node": "60efdecb-8810-5231-8e06-3277663cec79"
+          },
+          {
+            "id": "67ccc7c4-e10c-5571-a6fd-4bdec4ebda8a",
+            "node": "88c2cd54-439b-5661-94c4-e409dce4d38b"
+          }
+        ],
+        "parameter": {
+          "value_si": 2000
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "fc056331-fd18-5362-b9c6-a13227bd9c38",
+        "nodes": [
+          "88c2cd54-439b-5661-94c4-e409dce4d38b",
+          "5d2ec92c-6f7b-55bc-b4a5-03836a7687eb"
+        ]
+      }
+    ]
+  },
+  "simulation": {
+    "ground": "5d2ec92c-6f7b-55bc-b4a5-03836a7687eb",
+    "relative_tolerance": 1e-09
+  },
+  "layout": {
+    "positions": {
+      "bf603e02-868e-57ca-b164-4357b21d060e": [
+        -2.2,
+        -1.45,
+        0
+      ],
+      "60efdecb-8810-5231-8e06-3277663cec79": [
+        2.2,
+        -1.45,
+        0
+      ],
+      "88c2cd54-439b-5661-94c4-e409dce4d38b": [
+        2.2,
+        1.45,
+        0
+      ],
+      "5d2ec92c-6f7b-55bc-b4a5-03836a7687eb": [
+        -2.2,
+        1.45,
+        0
+      ]
+    }
+  }
+}

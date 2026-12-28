@@ -1,0 +1,24 @@
+[package]
+name = "voltspace-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+voltspace-core.workspace = true
+voltspace-circuit.workspace = true
+voltspace-components.workspace = true
+voltspace-solver.workspace = true
+voltspace-instruments.workspace = true
+voltspace-physics.workspace = true
+voltspace-project.workspace = true
+voltspace-labs.workspace = true
+voltspace-spice.workspace = true
+voltspace-api.workspace = true
+voltspace-i18n.workspace = true
+voltspace-render.workspace = true
+bevy_egui.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true

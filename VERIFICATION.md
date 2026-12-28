@@ -1,0 +1,95 @@
+# VoltSpace · проверка реализации 0.1.0-alpha.1
+
+Перед выпуском на Windows GNU прошли 135 тестов с ngspice 41, форматирование, Clippy со всеми целями и возможностями и сборка workspace. Тест `storage::tests::release_examples` открывает восемь архивов, запускает DC и переходные расчёты на применимых примерах, проверяет направление тока выпрямителя и выполнение протокола трансформатора. Для счётчика тест проверяет наличие модели, для теплового примера — включение теплового режима и решение DC. Эти проверки дополняют отдельные тесты цифрового и теплового решателей.
+
+Выполнена локальная проверка 14 пакетов workspace. Основание для статуса — прочитанный код, выполненный тест и конкретное сравнение. Исторический [журнал проверок](docs/VERIFICATION.md) не использовался как свидетельство успешного прогона. Это внутренняя верификация ПО без метрологической аттестации.
+
+**Исходно 115 тестов. После первого аудита прошли 126 тестов, после следующей серии исправлений — 134, без падений.** Windows x86_64 GNU, rustc 1.101.0, AMD Ryzen 7 7435HS, ngspice 41. До исправлений отдельно получены пять отказов новых тестов. [Разбор](KNOWN_ISSUES.md) · [границы применимости](LIMITATIONS.md) · [DC, 28 сравнений](docs/audit-dc.csv) · [ngspice, 24 сравнения анализов](docs/audit-ngspice.csv).
+
+Повторная проверка охватила 51 тест voltspace-labs с ngspice 41. Без внешнего решателя прошли 47 тестов, ещё четыре получили статус ignored. В tests/mna.rs историческое имя analytical_and_spice осталось за аналитической частью. Внешние DC-сравнения выполняет ngspice_dc_cases.
+
+В Windows запущен ui_capture --rlc при 1280×720, 1920×1080 и 2560×1440. На всех трёх снимках проверено отображение затухающей осциллограммы. Плавающее окно анализа частично перекрывает библиотеку, при 1920×1080 также закрывает подпись узла слева. Захват кадра не проверяет все действия мышью и клавиатурой.
+
+VERIFIED означает успешную проверку в пределах указанного теста. IMPLEMENTED означает наличие реализации при недостаточном независимом покрытии. EXPERIMENTAL обозначает приближённую модель или исследовательский режим. PARTIAL означает покрытие части заявленного объёма. NOT IMPLEMENTED означает отсутствие рабочего пути в проверенном коде. Прочерк обозначает отсутствие численной метрики. Знак ≤ задаёт проверенный предел, остальные величины — наблюдавшиеся ошибки. Относительная ошибка вычисляется как модуль отклонения, делённый на модуль ненулевого эталона.
+
+## Расчёты и физика
+
+| Функция | Статус | Тест | Погрешность | Ограничения |
+|---|---|---|---|---|
+| Сети, опорный узел, циклы, полярность | VERIFIED | net_identity_survives_cycles_and_order, floating_net_and_voltage_loops_rejected, current_injection_and_parallel_resistors | — | Явные соединения, идеальные проводники |
+| Закон Ома | VERIFIED | analytical_and_spice, 5 В / 330 Ом | 0 А, 0 отн. | Одна рабочая точка плюс генеративная серия ниже |
+| Последовательное и параллельное соединения | VERIFIED | analytical_and_spice | 8,67e−19 и 6,94e−18 А | Аналитика, с ngspice оба совпали |
+| I и II законы Кирхгофа | VERIFIED | property_parallel_permutation_and_scaling, analytical_and_spice | до 4,61e−17 А и 0 В | 256 наборов × 2, отдельный последовательный контур |
+| Баланс мощности | VERIFIED | тот же генеративный тест, filter_power_and_resonance | до 7,78e−16 Вт, комплексный остаток <1e−14 В·А | Знак по пассивному соглашению |
+| Делитель, мост, Тевенин, Нортон | VERIFIED | analytical_and_spice | до 8,89e−16 В к аналитике | Конкретные нагрузки из tests/mna.rs |
+| MNA, плотная и разреженная LU | VERIFIED | generated_series_networks, analytical_and_spice | см. DC CSV | faer, разреженный путь от 64 неизвестных при заполнении <20% |
+| Диод, NPN, PNP | VERIFIED | analytical_and_spice, saturated_bjt_ports_and_polarity | к ngspice до 2,50e−7 В и 9,35e−10 А, у BJT 7,87e−6 отн. | Фиксированные IS, температура, ограниченные модели |
+| Ньютон, ограничение шага, source/gmin stepping | VERIFIED | continuation_returns_unmodified_solution, impossible_reverse_bias_and_logic_cycle_are_rejected | на стенде diode остаток KCL 8,67e−18 А | 15 итераций, 7 с ограничением шага на этом стенде. Сходимость произвольной схемы не гарантируется |
+| DC Sweep и Parameter Sweep | VERIFIED | compare_backends, sweep_values_and_limits | до 2,11e−7 В к ngspice | По две точки на схему |
+| Комплексный AC, импеданс, Bode, RMS, P/Q/S, резонанс | VERIFIED | filter_power_and_resonance, ac_transient_and_nonzero_inductor_current | максимум 2,29e−16 В по 121 точке RC | 1 Гц…100 кГц, единичное RMS возбуждение, малый сигнал |
+| Границы развёртки | VERIFIED | log_grid_preserves_bounds, unrepresentable_grid_rejected | точное равенство f64 на краях | Неразличимые точки отклоняются |
+| RC, начальные 0,3 В, t = RC | VERIFIED | ac_transient_and_nonzero_inductor_current | Euler 4,277e−4 В (5,76e−4 отн.), трапеции 3,016e−5 В (4,06e−5 отн.) | Допуск шага 1e−5, см. ниже |
+| RL, отрицательный начальный ток | VERIFIED | тот же тест | 0 А при старте, 8,105e−8 А через L/R (2,20e−5 отн.) | −10 мА, 100 Ом, 100 мГн |
+| Коммутация, разряд и адаптация | VERIFIED | charge_discharge_rl_events_and_error, initial_conditions_and_ideal_switch | по всем отсчётам <0,003 и <0,0005 В либо 100 Ом × ΔI | Включая границу 1 мс |
+| RLC / ngspice | VERIFIED | compare_backends | AC 8,33e−17 В, при 1 мс 1,524e−5 В, максимум 4,926e−4 В | 130 точек ngspice, линейная интерполяция native |
+| Кривые RC, RL, диода | VERIFIED | compare_backends, trajectory_detects_interior_error | максимумы 1,195e−5, 1,195e−5 и 2,615e−7 В | По 111 точек, [условия](docs/ANALYSIS.md) |
+| Повторное использование рабочей точки AC | VERIFIED | ac_sweep_matches_independent_points | Совпадение с отдельными расчётами | Проверены в том числе повторяющиеся частоты |
+| Масштабирование комплексных отношений | VERIFIED | ac_ratios_remain_finite_under_common_scaling | Конечные значения при 1e−200, 1 и 1e200 | Не гарантирует обусловленность самой матрицы |
+| Размерности | PARTIAL | circuit/model.rs, filter_power_and_resonance, all_protocols | — | Внутренние значения SI, преобразования мА и мс в заданиях, статической типизации единиц нет |
+| Теплоёмкость и охлаждение | VERIFIED | field_and_heat_references, exponential_heating_and_cooling | 4,597e−4 K (2,91e−4 отн.) на новом стенде, охлаждение 9,71e−4 K на штатном | Постоянная мощность, линейный теплоотвод |
+| Теплообмен и объёмный блок | EXPERIMENTAL | coupled_bodies_conserve_exchange, insulated_block_cosine_mode | 0,00285 K по разности температур, 1,73% по нормированной моде | Только блок 5×3×3 |
+| Отказы, T-зависимость и предохранитель | EXPERIMENTAL | electrical_feedback_limits_and_latched_failure, fuse_pulse_opens_and_reset_restores | — | Порог I²t 0,215 А²·с у конкретного профиля, без натурного опыта |
+| Точечный заряд, пластины, провод, виток, соленоид | VERIFIED | coulomb_plates_and_singularities, biot_savart_and_windings, openstax_12_5_opposing_loops | встречные витки 4,77e−12 Тл (8,27e−4 отн.) | Идеализированные источники, округлённый эталон |
+| Электростатика и магнитостатика | VERIFIED | field_and_heat_references, fenics_polynomial_and_material_scaling, refinement_and_error_estimator | 3,60e−9 В по всей сетке, до 4,56e−9 Тл по компонентам B в центре | Квадрат, постоянная среда, Дирихле |
+| Индукция, сердечник, трансформатор | EXPERIMENTAL | reciprocity_lenz_and_load, mna_flux_and_return_voltage | 7,18e−10 В по ЭДС к округлённому эталону | Линейное магнитное сопротивление, заданная связь |
+| Цифровые уровни, задержки, логика, память | VERIFIED | gates_tables_and_resolution, routing_arithmetic_and_segments, storage_and_edges, ram_write_read_and_release, simultaneous_inputs_transport_and_conflict | дискретные сравнения | Событийная модель в нс |
+| АЦП/ЦАП и нагрузка | EXPERIMENTAL | adc_gate_and_loaded_dac | — | Явные преобразователи, без общего непрерывного совместного решателя |
+| FEM/FDTD, HDL, исполнение прошивок | NOT IMPLEMENTED | проверка physics/em и solver/digital | — | Наличие интерфейса решателя не подтверждает наличие метода |
+
+## Приложение и обмен
+
+| Функция | Статус | Тест | Погрешность | Ограничения |
+|---|---|---|---|---|
+| 2D, монтаж проводов, шины | VERIFIED | crossing_is_insulated_until_explicitly_joined, exports_and_bus_do_not_mutate_connectivity | — | Проверена топология, без сертификации символов |
+| 3D, камера, группы, поворот, перемещение | VERIFIED | native_pointer_drop_move_route_edit_and_reopen, axes_preserve_other_coordinates_and_camera_focus, demo_selection_group_duplicate_rotate_delete | — | Сценарии мыши egui и модель сцены |
+| Синхронизация, история, Undo/Redo | VERIFIED | sheet_and_scene_share_edits_but_not_positions, edits_are_atomic_and_undo_preserves_ids, split_pointer_drop_and_selection | — | Раздельная геометрия, общий UUID |
+| Старт, клавиатура и модальные окна | VERIFIED | start_keyboard_modal_and_escape_preserve_edits, start_preview_opens_the_chosen_value_and_keeps_user_tabs | делитель 4,5 В с допуском 1e−10 В | Ввод событий egui, без автоматизации ОС |
+| Локализация, темы и панели | PARTIAL | both_catalogues_are_complete, both_languages_at_three_sizes, dock_resize_detach_and_tab_switch | — | RU тёмная и EN светлая, без лингвистической вычитки всех ошибок |
+| Bevy, WGSL, X-ray, тепловая карта и ток | IMPLEMENTED | rendering_never_changes_circuit_or_readings, all_seven_sections_have_labels_and_anchors, thermal_ramp_increases_in_luma_and_clamps | — | Визуализация качественная, скорость условная |
+| Приборы, внутреннее сопротивление | VERIFIED | twelve_reference_circuits, dmm_modes_and_loading, phase_trigger_and_disconnected_probes | допуск 1e−8 + 2e−6 × модуль эталона в первом тесте | 12 схем, без аппаратной калибровки |
+| Обработка сигналов | VERIFIED | nyquist_and_dc_are_not_doubled, invalid_sampling_period_is_not_a_measurement | 3 и 2 на DC и Найквисте, допуск амплитуды 1e−12 | Дискретная FFT с окном Ханна |
+| Каталог, JSON, glTF и GLB | PARTIAL | complete_catalog_roundtrip_and_blocking, portable_import_and_invalid_assets, glb_geometry | — | Не все элементы имеют математическую модель |
+| Сохранение, миграция, резервная копия, восстановление | VERIFIED | storage_archive_session_and_recovery, checked_backups, upgrade_is_transactional_and_invalid_routes_never_commit | — | Имитировано автосохранение, без отключения питания |
+| SPICE, модели и внешняя программа | PARTIAL | safe_import_and_cancellation, model_syntax_is_not_repaired_silently, same_ground_probe, compare_backends | см. CSV | Только разрешённое подмножество |
+| SVG, PNG, CSV, JSON, glTF | PARTIAL | exports_and_bus_do_not_mutate_connectivity, storage_archive_session_and_recovery, gltf_wireframe | — | Нет полного внешнего теста совместимости |
+| Макетная плата, PCB и KiCad | PARTIAL | contacts_and_rails, crossing_and_clearance, mount_pointer_edit_jumper_and_footprint, kicad_overlay | — | Два слоя, ограниченная геометрия |
+| Производственные Gerber, drill и BOM | NOT IMPLEMENTED | просмотр путей экспорта | — | Производственная пригодность не подтверждена |
+| Laboratory и варианты | VERIFIED | all_protocols, replay_and_grading, laboratory_pointer_start_and_run | 20 работ × 3 варианта, часть проверок качественные | Без независимой педагогической экспертизы |
+| Конструктор и отчёты | PARTIAL | laboratory_reports, storage_laboratory_logic_and_board | — | Контроль разметки, сигнатур и данных, без полной проверки PDF |
+| Расширения Rust | IMPLEMENTED | explicit_and_checked | — | Только доверенная статическая сборка |
+| WASM-песочница | NOT IMPLEMENTED | api/extensions.rs | — | Нет загрузчика исполняемых модулей проекта |
+| Диагностика, отмена и фоновые задачи | VERIFIED | running_dc_replaces_stale_jobs_and_stops, safe_import_and_cancellation, paused_worker_advances_one_accepted_step | — | Отмена кооперативная |
+| Повреждённые данные | PARTIAL | integrity_and_limits, mutation_fuzz_local_formats, storage_names | — | 2048 циклов с фиксированным seed, без покрытия libFuzzer |
+
+## Внешние эталоны и воспроизведение
+
+Для двух встречных витков получено 5,774771978 нТл при опубликованных 5,77 нТл в [OpenStax, University Physics II, 12.5](https://pressbooks.online.ucf.edu/osuniversityphysics2/chapter/magnetic-field-of-a-current-loop/). Для провода 1 А на расстоянии 1 м сравнение с [NIST CODATA](https://physics.nist.gov/cuu/Constants/Table/allascii.txt) дало разницу 2,64e−17 Тл из-за приближения μ₀ = 4π·10⁻⁷. В задаче Пуассона использовано точное u = 1 + x² + 2y², −Δu = −6. Сторонний FEM-код не запускался. Для синусоидального решения при n = 8, 16, 32, 64 ошибка в центре составила 0,012951, 0,003219, 0,0008036 и 0,0002008. Отношение последних ошибок 4,00145 согласуется со вторым порядком.
+
+При RC с источником 1 В использованы H = 1/(1+jωRC) и U(t) = 1 − 0,7 exp(−t/RC). Для тепловой проверки P = 0,025 Вт, Rth = 100 K/Вт, Cth = 0,1 Дж/K, шаг 0,01 с, через 10 с ожидается ΔT = 2,5(1 − exp(−1)) K. В DC CSV строки Ohm, Series, Parallel, KCL, NPN, PNP выражены в амперах, Power в ваттах, остальные в вольтах. Ошибки вычислены до форматирования. Критерий локальной ошибки интегратора не ограничивает глобальную ошибку тем же числом.
+
+Установите VOLTSPACE_NGSPICE в абсолютный путь к доверенному консольному ngspice. Без переменной Cargo помечает четыре внешних теста как ignored. Использован [conda-forge ngspice-exe 41](https://api.anaconda.org/release/conda-forge/ngspice-exe/41), win-64 h295a5eb_0. Проверенный SHA-256 архива ca2c615fe7a397d37fa7f54e02f80074e77a547e98d0b5421b6cb0aafbed135a. Внешний бинарник в репозиторий не добавлен.
+
+```powershell
+if (!(Test-Path -LiteralPath $env:VOLTSPACE_NGSPICE -PathType Leaf)) { throw "ngspice required" }
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --all-features --locked --offline -- -D warnings
+cargo build --workspace --locked --offline
+cargo test --workspace --locked --offline --no-fail-fast -- --nocapture
+cargo check --workspace --target x86_64-unknown-linux-gnu --locked --offline
+cargo bench --locked --offline -p voltspace-labs --features profiling --bench performance -- ac_rc_cutoff
+cargo build --offline --locked -p voltspace-app --example ui_capture
+```
+
+Команды завершились успешно. Предупреждение Cargo о criterion устранено переносом в dev-dependencies. См. [повторные замеры](PERFORMANCE.md). Новый Criterion-стенд проверяет комплексное напряжение на частоте среза перед замером. Получен интервал 8,5562…8,8658 мкс с оценкой 8,7022 мкс за вызов solve_ac, 15 выборок, один умеренный выброс сверху. Это время конкретного RC на данном CPU.
+
+Пример ui_capture запускался из отдельных временных папок с аргументами --split, --scope, --school, --logic-split и --pcb. Получено 15 кадров Windows в 1280×720, 1920×1080 и 2560×1440. Автоматика проверяет размеры и видимость содержимого. Поведение проверяется отдельно событиями egui. [Новые тесты](tests/verification.rs) · [методика и ограничения](LIMITATIONS.md).

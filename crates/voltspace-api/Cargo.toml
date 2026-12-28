@@ -1,0 +1,13 @@
+[package]
+name = "voltspace-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+voltspace-core.workspace = true
+voltspace-components.workspace = true
+voltspace-circuit.workspace = true
+voltspace-project.workspace = true
+tracing.workspace = true

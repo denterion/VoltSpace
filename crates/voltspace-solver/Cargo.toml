@@ -1,0 +1,17 @@
+[package]
+name = "voltspace-solver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+num-complex = "=0.4.6"
+voltspace-core.workspace = true
+voltspace-instruments.workspace = true
+voltspace-circuit.workspace = true
+faer = { workspace = true, features = ["sparse-linalg"] }
+
+[features]
+profiling = []
