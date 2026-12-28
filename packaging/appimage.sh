@@ -29,8 +29,8 @@ cd "$work"
 exec "$here/voltspace" "$@"
 EOF
 chmod +x "$app/AppRun"
-curl --fail --location --retry 3 -H 'Accept: application/octet-stream' \
-  https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o "$tmp/runtime"
+curl --fail --location --retry 3 \
+  https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o "$tmp/runtime"
 echo "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  $tmp/runtime" | sha256sum -c
 mksquashfs "$app" "$tmp/root.squashfs" -noappend -all-root -comp gzip
 cat "$tmp/runtime" "$tmp/root.squashfs" > "$out"

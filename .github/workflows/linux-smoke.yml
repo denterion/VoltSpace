@@ -21,8 +21,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DIGEST: ${{ inputs.digest }}
         run: |
-          [[ "$GITHUB_REF_TYPE" == tag && "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
-          gh release download "$GITHUB_REF_NAME" -p '*linux-x64.tar.gz' -D dist
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          tag=$(python -c 'import tomllib; print("v"+tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')
+          echo "Checking release $tag"
+          gh release download "$tag" -p '*linux-x64.tar.gz' -D dist
           archive=(dist/*.tar.gz)
           echo "$DIGEST  $archive" | sha256sum -c
           sudo apt-get update
