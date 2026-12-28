@@ -12,6 +12,7 @@ Use the [release assets](https://github.com/denterion/VoltSpace/releases/tag/v0.
 
 - **Windows x64** · Extract the portable ZIP to a writable folder and run `VoltSpace.exe`, or run the unsigned per-user setup program in a new directory. No administrator access is required.
 - **Linux x86-64** · Extract the tarball with `tar -xzf VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz`, enter the extracted directory and run `./voltspace`. Use a recent distribution with X11 or XWayland, libxkbcommon-x11 and a working Vulkan driver. See [platform status](RELEASE_NOTES.md).
+- **Linux AppImage** · Run `chmod +x VoltSpace-0.1.0-alpha.1-linux-x64.AppImage`, then `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage`. Without FUSE use `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage --appimage-extract` followed by `./squashfs-root/AppRun`. This launcher writes projects and settings under `$XDG_DATA_HOME/voltspace`, defaulting to `~/.local/share/voltspace`. For permanent access to the manual and examples use the extracted directory.
 - **Offline help** · Open `manual/index.html` in the extracted or installed directory. The working directory holds projects, preferences and recovery snapshots. Save your work before moving or upgrading the application.
 
 ## Your first measurement
