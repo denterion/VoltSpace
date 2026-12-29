@@ -6,7 +6,7 @@ use voltspace_components::{Package::*, spec};
 
 pub(super) fn mesh(geometry: &Geometry) -> Mesh {
     let mut m = Mesh::new(
-        wgpu::PrimitiveTopology::TriangleList,
+        bevy::mesh::PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, geometry.vertices.clone())

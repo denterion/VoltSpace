@@ -16,11 +16,15 @@ voltspace-circuit.workspace = true
 voltspace-project.workspace = true
 nalgebra.workspace = true
 gltf.workspace = true
-wgpu.workspace = true
 voltspace-components.workspace = true
 miniz_oxide = "=0.9.1"
 resvg = { version = "=0.51.0", default-features = false, features = ["fontdb"] }
 epaint_default_fonts = "=0.38.1"
+
+[dev-dependencies]
+# Check bundled shaders against the next wgpu generation without linking a
+# second graphics backend into the Bevy desktop executable.
+wgpu.workspace = true
 
 [features]
 frame-profile = []

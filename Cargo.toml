@@ -19,7 +19,7 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "bevy_material", "bevy_shader", "bevy_color", "bevy_image", "bevy_window", "bevy_mikktspace"
 ] }
 bevy_egui = { version = "=0.43.2", default-features = false, features = ["render", "default_fonts"] }
-wgpu = { version = "=30.0.2", default-features = false, features = ["wgsl"] }
+wgpu = { version = "=31.0.1", default-features = false, features = ["wgsl"] }
 gltf = { version = "=1.4.1", default-features = false, features = ["utils"] }
 nalgebra = { version = "=0.35.0", default-features = false, features = ["std"] }
 faer = { version = "=0.24.4", default-features = false, features = ["std", "linalg"] }

@@ -88,6 +88,8 @@ Cargo metadata for the two release targets, including build tools and tests. See
 | [bevy_window](https://crates.io/crates/bevy_window/0.20.1) | 0.20.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [bevy_winit](https://crates.io/crates/bevy_winit/0.20.1) | 0.20.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [bit-set](https://crates.io/crates/bit-set/0.10.0) | 0.10.0 | Apache-2.0 OR MIT | Windows GNU, Linux GNU |
+| [bit-set](https://crates.io/crates/bit-set/0.11.1) | 0.11.1 | Apache-2.0 OR MIT | Windows GNU, Linux GNU |
+| [bit-vec](https://crates.io/crates/bit-vec/0.10.2) | 0.10.2 | Apache-2.0 OR MIT | Windows GNU, Linux GNU |
 | [bit-vec](https://crates.io/crates/bit-vec/0.9.1) | 0.9.1 | Apache-2.0 OR MIT | Windows GNU, Linux GNU |
 | [bitflags](https://crates.io/crates/bitflags/2.13.2) | 2.13.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [blake3](https://crates.io/crates/blake3/1.8.9) | 1.8.9 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | Windows GNU, Linux GNU |
@@ -150,6 +152,7 @@ Cargo metadata for the two release targets, including build tools and tests. See
 | [encase_derive_impl](https://crates.io/crates/encase_derive_impl/0.12.1) | 0.12.1 | MIT-0 | Windows GNU, Linux GNU |
 | [epaint](https://crates.io/crates/epaint/0.36.2) | 0.36.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [epaint_default_fonts](https://crates.io/crates/epaint_default_fonts/0.36.2) | 0.36.2 | (MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0 | Windows GNU, Linux GNU |
+| [epaint_default_fonts](https://crates.io/crates/epaint_default_fonts/0.38.1) | 0.38.1 | (MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0 | Windows GNU, Linux GNU |
 | [equator](https://crates.io/crates/equator/0.2.2) | 0.2.2 | MIT | Windows GNU, Linux GNU |
 | [equator](https://crates.io/crates/equator/0.6.0) | 0.6.0 | MIT | Windows GNU, Linux GNU |
 | [equator-macro](https://crates.io/crates/equator-macro/0.2.1) | 0.2.1 | MIT | Windows GNU, Linux GNU |
@@ -245,6 +248,8 @@ Cargo metadata for the two release targets, including build tools and tests. See
 | [logos](https://crates.io/crates/logos/0.16.2) | 0.16.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [logos-codegen](https://crates.io/crates/logos-codegen/0.16.2) | 0.16.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [logos-derive](https://crates.io/crates/logos-derive/0.16.2) | 0.16.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [macro_rules_attribute](https://crates.io/crates/macro_rules_attribute/0.2.3) | 0.2.3 | Apache-2.0 OR MIT OR Zlib | Windows GNU, Linux GNU |
+| [macro_rules_attribute-proc_macro](https://crates.io/crates/macro_rules_attribute-proc_macro/0.2.3) | 0.2.3 | Apache-2.0 OR MIT OR Zlib | Windows GNU, Linux GNU |
 | [matchers](https://crates.io/crates/matchers/0.2.0) | 0.2.0 | MIT | Windows GNU, Linux GNU |
 | [matrixmultiply](https://crates.io/crates/matrixmultiply/0.3.11) | 0.3.11 | MIT/Apache-2.0 | Windows GNU, Linux GNU |
 | [memchr](https://crates.io/crates/memchr/2.8.4) | 2.8.4 | Unlicense OR MIT | Windows GNU, Linux GNU |
@@ -253,7 +258,9 @@ Cargo metadata for the two release targets, including build tools and tests. See
 | [moxcms](https://crates.io/crates/moxcms/0.8.2) | 0.8.2 | BSD-3-Clause OR Apache-2.0 | Windows GNU, Linux GNU |
 | [mutants](https://crates.io/crates/mutants/0.0.3) | 0.0.3 | MIT | Windows GNU, Linux GNU |
 | [naga](https://crates.io/crates/naga/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [naga](https://crates.io/crates/naga/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [naga-types](https://crates.io/crates/naga-types/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [naga-types](https://crates.io/crates/naga-types/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [nalgebra](https://crates.io/crates/nalgebra/0.35.0) | 0.35.0 | Apache-2.0 | Windows GNU, Linux GNU |
 | [nano-gemm](https://crates.io/crates/nano-gemm/0.2.2) | 0.2.2 | MIT | Windows GNU, Linux GNU |
 | [nano-gemm-c32](https://crates.io/crates/nano-gemm-c32/0.2.1) | 0.2.1 | MIT | Windows GNU, Linux GNU |
@@ -282,6 +289,7 @@ Cargo metadata for the two release targets, including build tools and tests. See
 | [parking_lot](https://crates.io/crates/parking_lot/0.12.5) | 0.12.5 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [parking_lot_core](https://crates.io/crates/parking_lot_core/0.9.12) | 0.9.12 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [paste](https://crates.io/crates/paste/1.0.15) | 1.0.15 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [pastey](https://crates.io/crates/pastey/0.2.4) | 0.2.4 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [peniko](https://crates.io/crates/peniko/0.6.1) | 0.6.1 | Apache-2.0 OR MIT | Windows GNU, Linux GNU |
 | [percent-encoding](https://crates.io/crates/percent-encoding/2.3.2) | 2.3.2 | MIT OR Apache-2.0 | Linux GNU |
 | [pico-args](https://crates.io/crates/pico-args/0.5.0) | 0.5.0 | MIT | Windows GNU, Linux GNU |
@@ -407,11 +415,19 @@ Cargo metadata for the two release targets, including build tools and tests. See
 | [wesl-core](https://crates.io/crates/wesl-core/0.1.0) | 0.1.0 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wesl-macros](https://crates.io/crates/wesl-macros/0.6.0) | 0.6.0 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wgpu](https://crates.io/crates/wgpu/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [wgpu](https://crates.io/crates/wgpu/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wgpu-core](https://crates.io/crates/wgpu-core/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [wgpu-core](https://crates.io/crates/wgpu-core/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [wgpu-core-deps-linux-android-bsd](https://crates.io/crates/wgpu-core-deps-linux-android-bsd/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Linux GNU |
+| [wgpu-core-deps-windows](https://crates.io/crates/wgpu-core-deps-windows/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU |
 | [wgpu-core-deps-windows-linux-android](https://crates.io/crates/wgpu-core-deps-windows-linux-android/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wgpu-hal](https://crates.io/crates/wgpu-hal/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [wgpu-hal](https://crates.io/crates/wgpu-hal/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wgpu-naga-bridge](https://crates.io/crates/wgpu-naga-bridge/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [wgpu-naga-bridge](https://crates.io/crates/wgpu-naga-bridge/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [wgpu-sync](https://crates.io/crates/wgpu-sync/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wgpu-types](https://crates.io/crates/wgpu-types/30.0.2) | 30.0.2 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
+| [wgpu-types](https://crates.io/crates/wgpu-types/31.0.1) | 31.0.1 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wgsl-parse](https://crates.io/crates/wgsl-parse/0.6.0) | 0.6.0 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wgsl-types](https://crates.io/crates/wgsl-types/0.6.0) | 0.6.0 | MIT OR Apache-2.0 | Windows GNU, Linux GNU |
 | [wide](https://crates.io/crates/wide/1.8.0) | 1.8.0 | Zlib OR Apache-2.0 OR MIT | Windows GNU, Linux GNU |

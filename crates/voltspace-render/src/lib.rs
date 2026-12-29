@@ -100,13 +100,30 @@ struct Library {
     current: Handle<StandardMaterial>,
 }
 
+#[test]
+fn bundled_shaders_validate_with_wgpu_31() {
+    use wgpu::naga::{
+        front::wgsl,
+        valid::{Capabilities, ValidationFlags, Validator},
+    };
+    for (name, source) in [
+        ("board", include_str!("../../../assets/shaders/board.wgsl")),
+        ("flow", include_str!("../../../assets/shaders/flow.wgsl")),
+    ] {
+        let module = wgsl::parse_str(source).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        Validator::new(ValidationFlags::all(), Capabilities::empty())
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    }
+}
+
 fn axial_mesh() -> Mesh {
     let model = gltf::Gltf::from_slice(include_bytes!("../../../assets/models/axial.glb"))
         .expect("bundled glTF");
     let primitive = model.meshes().next().unwrap().primitives().next().unwrap();
     let reader = primitive.reader(|_| model.blob.as_deref());
     Mesh::new(
-        wgpu::PrimitiveTopology::TriangleList,
+        bevy::mesh::PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
     .with_inserted_attribute(
