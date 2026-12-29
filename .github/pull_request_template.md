@@ -1,13 +1,30 @@
-## Problem and change
+## Summary
 
-Link the issue and explain the observable result. English or Russian is welcome.
+Link the issue and describe the observable result. English or Russian is welcome.
 
-## Verification
+## Motivation
+
+Which workflow or experiment benefits?
+
+## Changes
+
+- Describe the implementation and remaining limitations.
+
+## Screenshots
+
+For UI changes include real, redacted before and after captures.
+
+## Tests
+
+List commands, platform, results and skipped checks. Include reference values, units and error bounds for numerical changes.
+
+## Breaking changes
+
+Describe compatibility and migration steps, or write “None”.
+
+## Checklist
 
 - [ ] Added a reproducer or explained why it is impractical
-- [ ] Reported commands run, platform, results and skipped checks
-- [ ] For solver changes, included reference values, units and error bounds
-- [ ] For UI changes, checked both languages and attached real captures
-- [ ] Updated affected docs, file format notes and asset licenses
-
-## Compatibility and remaining limitations
+- [ ] Reported verification results and remaining limits
+- [ ] Checked both languages and projections for UI changes, if applicable
+- [ ] Updated affected documentation, file format notes and asset licenses

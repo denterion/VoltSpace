@@ -1,6 +1,6 @@
 # VoltSpace · provenance and notices
 
-VoltSpace contributors distribute the original code under [GPL-3.0-only](LICENSE). The release is provided without warranty. [Corresponding source and packaging scripts](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.2) are available at the same release tag. The original workspace icon, programmatic symbols, procedurally generated cases, axial.glb resistor geometry, WGSL shaders, component data and interface screenshots are project resources under the same license. No third-party model pack is included.
+VoltSpace contributors distribute the original code under [GPL-3.0-only](LICENSE). The release is provided without warranty. [Corresponding source and packaging scripts](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.2) are available at the same release tag. The original workspace icon, branding in assets/branding, programmatic symbols, procedurally generated cases, axial.glb resistor geometry, WGSL shaders, component data and interface screenshots are project resources under the same license. No third-party model pack is included.
 
 ## Educational material
 

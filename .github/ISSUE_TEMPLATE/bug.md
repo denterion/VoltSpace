@@ -1,20 +1,23 @@
 ---
 name: Bug report · Ошибка
-about: Reproduce a problem with the editor, rendering or file handling
+about: Reproduce an editor, rendering or file problem
 title: "[Bug] "
+labels: bug
 ---
-
-## What happened and what did you expect?
-
-## Minimal steps
-
-1.
-2.
 
 ## Environment
 
-Version or commit, operating system, GPU and driver, display scale and language.
+App version or commit, operating system, GPU and driver, display scale and language.
 
-## Evidence
+## Minimal steps
 
-Attach a synthetic project or a cropped screenshot if helpful. Remove sensitive paths and personal data. Use private security reporting for vulnerabilities.
+1. Open a synthetic project or example.
+2. Describe the actions that trigger the problem.
+
+## Expected result
+
+## Actual result
+
+## Logs and screenshots
+
+Attach redacted logs, a cropped screenshot or a minimal synthetic project if helpful. Remove sensitive paths and personal data. Report vulnerabilities privately.
