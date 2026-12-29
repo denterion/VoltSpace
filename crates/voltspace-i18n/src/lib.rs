@@ -158,6 +158,8 @@ pub struct Text<'a> {
     pub reload_parts: &'a str,
     pub loaded_parts: &'a str,
     pub no_dc: &'a str,
+    pub route_failed: &'a str,
+    pub route_default: &'a str,
     pub model: &'a str,
     pub datasheet: &'a str,
     pub ratings: &'a str,

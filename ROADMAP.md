@@ -2,6 +2,8 @@
 
 ## Public alpha
 
+Alpha 3 brings wire previews, obstacle routing and more reliable instrument readings to Windows. Bevy still uses wgpu 30. The shader tests also check wgpu 31. A change to the runtime backend will require a compatible Bevy version and graphical regression checks.
+
 Alpha 2 adds a bilingual Windows offline installer with a 1.5 GB installation budget, a first-run voltage divider experiment and six additional teaching components. Next checks include a clean offline Windows VM, installation under different display scaling settings and a Linux package for the updated catalog.
 
 0.1.0-alpha.1 is a preview for reproducible experiments. The next milestones are native Linux and Windows installation coverage, keyboard navigation, validation of switching events and nonlinear bias points, and independent review of lesson content. A stable release requires cross-platform regression coverage, migration and recovery tests on representative user projects, documented accuracy bounds and review of outstanding dependency and process isolation risks.
@@ -14,7 +16,9 @@ Alpha 2 adds a bilingual Windows offline installer with a 1.5 GB installation bu
 
 ## Следующие задачи
 
-1. **Редактор** — автоматическая трассировка и размещение подписей, системный выбор файла, восстановление набора вкладок и проверка клавиатурной доступности.
+После Alpha 2 исправлены вычисления RMS, обработка недопустимых записей и измерения между отсчётами. FFT перенесена в фоновый захват. Проверены частотомер при детерминированной помехе и формирование CSV по кликам в egui. Следующий этап для приборов — проверить фазу при джиттере, запись CSV в каталог с ограничениями доступа и время кадра при нескольких анализаторах.
+
+1. **Редактор** — для отдельных проводов реализованы предпросмотр при наведении на вывод, обход символов и контактов, учёт обозначений и номиналов. Далее нужны учёт меток узлов и параллельных проводов, системный выбор файла, восстановление набора вкладок и проверка клавиатурной доступности.
 2. **Численное ядро** — оценка обусловленности, профилирование символического разложения, проверка нелинейного AC на дополнительных рабочих точках, сравнение при коммутации и расширение диалекта SPICE.
 3. **Динамика** — многоканальные записи, сохранение трасс на диск, обработка идеализированных импульсов при коммутации.
 4. **Нелинейные элементы и AC** — верификация MOSFET, температурные параметры диодов, частотно-зависимые паразитные параметры.

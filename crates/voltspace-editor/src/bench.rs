@@ -15,6 +15,7 @@ use voltspace_solver::{
 mod display;
 pub(super) struct Capture {
     pub traces: BTreeMap<Object, Trace>,
+    pub spectra: BTreeMap<Object, Vec<(f64, f64)>>,
     pub frames: Vec<voltspace_solver::transient::Sample>,
 }
 struct Job {
@@ -67,15 +68,24 @@ fn acquire(p: &Project, span: f64, hz: f64, ctl: &Control) -> VsResult<Capture> 
     };
     let frames = simulate(&p.circuit, p.simulation, &settings, ctl)?;
     let mut out = BTreeMap::new();
+    let mut spectra = BTreeMap::new();
     for part in p.circuit.components.iter().filter(|c| c.meter().is_some()) {
         ctl.check()?;
-        out.insert(
-            part.id,
-            Trace::sample(part, frames.iter().map(|s| (s.time, &s.state)))?,
-        );
+        let trace = Trace::sample(part, frames.iter().map(|s| (s.time, &s.state)))?;
+        if part.meter().is_some_and(|m| m.kind == Spectrum)
+            && let Some(y) = trace.get(0)
+        {
+            let bins = signal::spectrum(y, trace.dt);
+            if bins.is_empty() || bins.iter().any(|(_, v)| !v.is_finite()) {
+                return Err(Error::Numerical);
+            }
+            spectra.insert(part.id, bins);
+        }
+        out.insert(part.id, trace);
     }
     Ok(Capture {
         traces: out,
+        spectra,
         frames,
     })
 }
@@ -277,7 +287,10 @@ impl Document {
                     });
                     ui.separator();
                     let trace = match &rack.record {
-                        Some(Ok(map)) => map.traces.get(&id),
+                        Some(Ok(map)) => map
+                            .traces
+                            .get(&id)
+                            .map(|t| (t, map.spectra.get(&id).map(Vec::as_slice))),
                         Some(Err(e)) => {
                             ui.colored_label(ui.visuals().error_fg_color, e.to_string());
                             None
@@ -291,8 +304,8 @@ impl Document {
                             None
                         }
                     };
-                    if let Some(trace) = trace {
-                        panel.show(ui, m, trace, c, en);
+                    if let Some((trace, bins)) = trace {
+                        panel.show(ui, m, trace, bins, c, en);
                     }
                     ui.separator();
                     if let Some((pin, target)) = probes(ui, p, c, en) {
@@ -602,6 +615,19 @@ mod tests {
         .unwrap()
     }
     #[test]
+    fn trace_rejects_bad_rates_and_nonfinite_readings() {
+        let (p, id) = reference(Voltmeter);
+        let part = p.circuit.components.iter().find(|c| c.id == id).unwrap();
+        let mut state = voltspace_solver::solve(&p.circuit, p.simulation).unwrap();
+        let sample = |s: &voltspace_core::SimulationResult, stop| {
+            Trace::sample(part, [(0., s), (stop, s)].into_iter())
+        };
+        assert!(sample(&state, f64::from_bits(1)).is_err());
+        state.volts.insert(part.nodes()[0], f64::INFINITY);
+        assert!(sample(&state, 1.).is_err());
+    }
+
+    #[test]
     fn twelve_reference_circuits() {
         for k in Kind::ALL {
             let (p, id) = reference(k);
@@ -633,7 +659,8 @@ mod tests {
                 Generator => close(s.rms, 2. / 1.05 / 2f64.sqrt()),
                 Counter => close(1. / s.period.unwrap(), 1000.),
                 Spectrum => {
-                    let bins = signal::spectrum(y, data.dt);
+                    let bins = &cap.spectra[&id];
+                    assert_eq!(*bins, signal::spectrum(y, data.dt));
                     close(bins[10].0, 1000.);
                     close(bins[10].1, 2. / (1. + 50. * (0.001 + 1e-6)));
                 }

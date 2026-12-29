@@ -35,6 +35,47 @@ pub struct Diagram {
     pub paths: BTreeMap<Object, Vec<Pos2>>,
     pub bounds: Rect,
 }
+/// Half-size in the local, unrotated sheet frame. Shared with wire routing.
+pub fn symbol_half_size(terminals: usize) -> [f32; 2] {
+    if terminals > 2 {
+        [3.8, (terminals.div_ceil(2) as f32 * 1.5).max(2.4)]
+    } else {
+        [2.7, 1.65]
+    }
+}
+const LABEL_HEIGHT: f32 = 1.08;
+
+fn text_bounds(at: Pos2, text: &str, height: f32) -> Rect {
+    Rect::from_center_size(
+        at,
+        vec2(text.chars().count() as f32 * height * 0.64, height * 1.3),
+    )
+}
+
+fn captions(c: &Component, pose: Pose) -> [(Pos2, String); 2] {
+    let spec = voltspace_components::spec(c);
+    let center = Pos2::from(pose.center);
+    let half = symbol_half_size(c.terminals.len())[1];
+    let (name, value) = if pose.turn.is_multiple_of(2) {
+        (vec2(0., -half - 1.2), vec2(0., half + 1.2))
+    } else {
+        (vec2(half + 3.4, -0.75), vec2(half + 3.4, 0.75))
+    };
+    let description = if spec.instrument.is_some_and(|m| !m.kind.source()) {
+        spec.pins.join(" ")
+    } else {
+        quantity(c.parameter.value_si, &spec.unit)
+    };
+    [
+        (center + name, c.name.clone()),
+        (center + value, description),
+    ]
+}
+
+/// Sheet-space estimates shared with diagram fitting, independent of zoom.
+pub fn caption_bounds(c: &Component, pose: Pose) -> [Rect; 2] {
+    captions(c, pose).map(|(at, text)| text_bounds(at, &text, LABEL_HEIGHT))
+}
 pub fn orthogonal(points: impl IntoIterator<Item = Pos2>) -> Vec<Pos2> {
     let mut result: Vec<Pos2> = vec![];
     for p in points {
@@ -70,17 +111,12 @@ impl Diagram {
                 }
             }
             Mark::Dot(p, _) => self.bounds.extend_with(*p),
-            Mark::Text(p, s, h) => {
-                self.bounds = self.bounds.union(Rect::from_center_size(
-                    *p,
-                    vec2(s.chars().count() as f32 * h * 0.64, *h * 1.3),
-                ))
-            }
+            Mark::Text(p, s, h) => self.bounds = self.bounds.union(text_bounds(*p, s, *h)),
         }
         self.marks.push(Primitive { owner, ink, mark });
     }
     fn label(&mut self, id: Object, at: Pos2, s: String, ink: Ink) {
-        self.add(id, ink, Mark::Text(at, s, 1.08));
+        self.add(id, ink, Mark::Text(at, s, LABEL_HEIGHT));
     }
     pub fn new(project: &Project, s: &Sheet, result: Option<&SimulationResult>) -> Self {
         let mut d = Self {
@@ -240,12 +276,7 @@ impl Diagram {
         let center = at(0., 0.);
         let count = c.terminals.len();
         let multi = count > 2;
-        let half = if multi {
-            (count.div_ceil(2) as f32 * 1.5).max(2.4)
-        } else {
-            1.65
-        };
-        let body = if multi { 3.8 } else { 2.7 };
+        let [body, half] = symbol_half_size(count);
         self.bodies
             .push((id, Rect::from_two_pos(at(-body, -half), at(body, half))));
         let mut stroke = |pts: &[[f32; 2]]| {
@@ -392,28 +423,8 @@ impl Diagram {
                 }
             }
         }
-        let offset = if pose.turn.is_multiple_of(2) {
-            vec2(0., -half - 1.2)
-        } else {
-            vec2(half + 3.4, -0.75)
-        };
-        self.label(id, center + offset, c.name.clone(), Ink::Label);
-        self.label(
-            id,
-            center
-                + if pose.turn.is_multiple_of(2) {
-                    -offset
-                } else {
-                    offset + vec2(0., 1.5)
-                },
-            if let Some(m) = spec.instrument
-                && !m.kind.source()
-            {
-                spec.pins.join(" ")
-            } else {
-                quantity(c.parameter.value_si, &spec.unit)
-            },
-            Ink::Value,
-        );
+        let [(name_at, name), (value_at, value)] = captions(c, pose);
+        self.label(id, name_at, name, Ink::Label);
+        self.label(id, value_at, value, Ink::Value);
     }
 }

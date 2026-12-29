@@ -77,6 +77,7 @@ pub(super) struct Document {
     pub mode: Mode,
     pub result: Option<VsResult<SimulationResult>>,
     pub canvas: Canvas,
+    pub wire_preview: sheet::WirePreview,
     pub zoom: f32,
     pub yaw: f32,
     pub pitch: f32,
@@ -118,6 +119,7 @@ impl Document {
             tag: String::new(),
             mode: Mode::Run,
             canvas: Canvas::default(),
+            wire_preview: Default::default(),
             zoom: 1.,
             yaw: 0.36,
             pitch: 0.88,
@@ -379,6 +381,7 @@ impl Document {
         self.sweep = None;
     }
     pub fn set_tool(&mut self, tool: Tool) {
+        self.wire_preview = Default::default();
         self.spatial.cancel();
         self.tool = tool;
         self.first = None;
@@ -386,6 +389,7 @@ impl Document {
         self.probe = None;
     }
     fn changed(&mut self, event: Event, t: Words) {
+        self.wire_preview = Default::default();
         if let Some(pr) = &mut self.practice {
             pr.invalidate();
             pr.sync(self.session.project())
@@ -581,6 +585,7 @@ impl Document {
                 return;
             }
             if self.tool == Tool::Wire {
+                self.plan_wire(id, t);
                 self.wire_hit(id, t);
                 if self.first.is_none() {
                     self.set_tool(Tool::Select);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.3 · Wire routing and measurements
+
+- Added orthogonal routing around symbols, preview on hover and rerouting with undo. Manual bends are preserved when connecting leads.
+- Improved RMS, cursor interpolation, frequency stability checks and missing CSV readings. Moved FFT into background acquisition.
+- Integrated community branding, contribution guides and Markdown checks (#1).
+- Updated export fonts and compression (#3, #4). Use Bevy's mesh topology and check WGSL against wgpu 31 in tests (#2).
+
 ## 0.1.0-alpha.2 · Windows offline edition
 
 - Added a bilingual first-run experiment using the live divider solver. Skip it or replay it from Help.

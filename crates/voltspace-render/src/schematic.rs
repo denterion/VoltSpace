@@ -141,11 +141,27 @@ impl Canvas {
         }
     }
     pub fn draw(&mut self, ui: &mut Ui, d: Drawing<'_>) -> (Response, Option<Interaction>) {
+        self.draw_routed(ui, d, |_| Ok(&[]))
+    }
+    /// Ask the editor for a route only when hovering a distinct destination
+    /// with no manual bends. An error means the ordinary elbow will be used.
+    pub fn draw_routed<'a>(
+        &mut self,
+        ui: &mut Ui,
+        d: Drawing<'_>,
+        route: impl FnOnce([Object; 2]) -> Result<&'a [Point], &'a str>,
+    ) -> (Response, Option<Interaction>) {
         let response = ui.allocate_rect(ui.available_rect_before_wrap(), Sense::click_and_drag());
-        let action = self.paint(ui, &response, d);
+        let action = self.paint(ui, &response, d, route);
         (response, action)
     }
-    fn paint(&mut self, ui: &Ui, r: &Response, d: Drawing<'_>) -> Option<Interaction> {
+    fn paint<'a>(
+        &mut self,
+        ui: &Ui,
+        r: &Response,
+        d: Drawing<'_>,
+        route: impl FnOnce([Object; 2]) -> Result<&'a [Point], &'a str>,
+    ) -> Option<Interaction> {
         let rect = r.rect;
         let theme = d.palette;
         let painter = ui.painter_at(rect);
@@ -310,15 +326,37 @@ impl Canvas {
         {
             let nodes = sheet.positions(&project.circuit);
             if let Some(&v) = nodes.get(&first) {
+                let destination = pin.filter(|&id| id != first);
+                let end = destination.map_or_else(|| world(p), |id| Pos2::from(nodes[&id]));
+                let mut color = theme.mint;
+                let mut bends = self.bends.as_slice();
+                if bends.is_empty()
+                    && let Some(id) = destination
+                {
+                    match route([first, id]) {
+                        Ok(path) => bends = path,
+                        Err(message) => {
+                            color = theme.copper;
+                            r.clone().on_hover_text(message);
+                            painter.text(
+                                screen(end) + vec2(9., -9.),
+                                Align2::LEFT_BOTTOM,
+                                "!",
+                                FontId::monospace(17.),
+                                color,
+                            );
+                        }
+                    }
+                }
                 let pts = orthogonal(
                     std::iter::once(Pos2::from(v))
-                        .chain(self.bends.iter().copied().map(Pos2::from))
-                        .chain([world(p)]),
+                        .chain(bends.iter().copied().map(Pos2::from))
+                        .chain([end]),
                 );
                 if pts.len() > 1 {
                     painter.line(
                         pts.into_iter().map(screen).collect(),
-                        Stroke::new(2., theme.mint),
+                        Stroke::new(2., color),
                     );
                 }
             }

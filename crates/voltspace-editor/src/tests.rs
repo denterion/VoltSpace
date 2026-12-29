@@ -604,6 +604,198 @@ fn exports_and_bus_do_not_mutate_connectivity() {
 }
 
 #[test]
+fn hover_preview_matches_committed_wire() {
+    use bevy_egui::egui::Event::PointerMoved;
+    let mut s = Screen::new();
+    s.editor.create(false);
+    s.editor.view(false);
+    s.editor.layout.snap = false;
+    let t = s.editor.t();
+    let d = s.editor.doc_mut();
+    d.place_sheet(Some(0), [0., 4.], t);
+    let [a, b] = [[-12., 4.], [12., 4.]].map(|at| {
+        d.place_sheet(None, at, t);
+        d.selected.unwrap()
+    });
+    d.canvas = Canvas::default();
+    d.set_tool(Tool::Wire);
+    let original = d.session.project().clone();
+    let probe = pos2(600., 250.);
+    s.frame(vec![PointerMoved(probe)]);
+    s.frame(vec![PointerMoved(probe)]);
+    let [x, y, _] = s.editor.doc().canvas.cursor.unwrap();
+    let origin = probe - vec2(x, y) * 13.;
+    let screen = |p: Pos2| origin + p.to_vec2() * 13.;
+    let start = screen(pos2(-12., 4.));
+    let target = screen(pos2(12., 4.)) + vec2(4., 2.);
+    s.click(start.x, start.y);
+    assert_eq!(s.editor.doc().first, Some(a));
+    let mut frame = s.ctx.run_ui(
+        RawInput {
+            events: vec![PointerMoved(target)],
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 720.))),
+            ..Default::default()
+        },
+        |ui| s.editor.frame(ui.ctx(), &mut s.view),
+    );
+    frame.textures_delta.clear();
+    let preview = frame
+        .shapes
+        .iter()
+        .find_map(|s| match &s.shape {
+            Shape::Path(p) if p.points.first().is_some_and(|p| p.distance(start) < 0.1) => {
+                Some(p.points.clone())
+            }
+            _ => None,
+        })
+        .expect("wire preview");
+    assert_eq!(s.editor.doc().session.project(), &original);
+    s.click(target.x, target.y);
+    let p = s.editor.doc().session.project();
+    let w = p.circuit.wires.last().unwrap();
+    assert_eq!(w.nodes, [a, b]);
+    let diagram = voltspace_render::diagram::Diagram::new(p, &p.schematic().unwrap(), None);
+    let path = &diagram.paths[&w.id];
+    assert_eq!(preview.len(), path.len(), "{preview:?} vs {path:?}");
+    assert!(
+        preview
+            .iter()
+            .zip(path)
+            .all(|(q, v)| q.distance(screen(*v)) < 0.1)
+    );
+}
+
+#[test]
+fn preview_follows_rotation_and_history_without_editing_the_sheet() {
+    let mut e = editor();
+    e.create(false);
+    let t = e.t();
+    let d = e.doc_mut();
+    d.place_sheet(Some(0), [0., 10.], t);
+    let part = d.selected.unwrap();
+    let pair = [[-12., 7.], [12., 7.]].map(|at| {
+        d.place_sheet(None, at, t);
+        d.selected.unwrap()
+    });
+    let preview = |doc: &mut Document| {
+        doc.wire_preview
+            .path(doc.session.project(), pair)
+            .unwrap()
+            .to_vec()
+    };
+    let before = d.session.project().clone();
+    let path = preview(d);
+    assert!(!path.is_empty(), "name is in the direct path");
+    assert_eq!(preview(d), path);
+    assert_eq!(d.session.project(), &before);
+    let mut sheet = before.schematic().unwrap();
+    sheet.parts.get_mut(&part).unwrap().center = [0., 30.];
+    sheet.parts.get_mut(&part).unwrap().turn = 1;
+    d.edit_sheet(sheet, t);
+    assert!(preview(d).is_empty());
+    d.history(false, t);
+    assert_eq!(preview(d), path);
+    d.history(true, t);
+    assert!(preview(d).is_empty());
+}
+
+#[test]
+fn wire_avoids_component_and_roundtrips_with_undo() {
+    let mut e = editor();
+    e.create(false);
+    let t = e.t();
+    let d = e.doc_mut();
+    d.place_sheet(Some(0), [0., 10.], t);
+    let obstacle = d.selected.unwrap();
+    let [a, b] = [[-12., 10.], [12., 10.]].map(|at| {
+        d.place_sheet(None, at, t);
+        d.selected.unwrap()
+    });
+    let before = d.session.project().clone();
+    d.set_tool(Tool::Wire);
+    d.hit(a, t);
+    d.hit(b, t);
+    let wire = d.selected.unwrap();
+    let p = d.session.project().clone();
+    let sheet = p.schematic().unwrap();
+    let diagram = voltspace_render::diagram::Diagram::new(&p, &sheet, None);
+    let body = diagram
+        .bodies
+        .iter()
+        .find(|(id, _)| *id == obstacle)
+        .unwrap()
+        .1;
+    let path = &diagram.paths[&wire];
+    let part = p
+        .circuit
+        .components
+        .iter()
+        .find(|c| c.id == obstacle)
+        .unwrap();
+    for label in voltspace_render::diagram::caption_bounds(part, sheet.parts[&obstacle]) {
+        assert!(
+            path.windows(2)
+                .all(|s| !label.intersects(Rect::from_two_pos(s[0], s[1]))),
+            "wire {path:?} overlaps label {label:?}"
+        );
+    }
+    assert!(
+        path.windows(2)
+            .all(|s| !body.intersects(Rect::from_two_pos(s[0], s[1]))),
+        "{path:?}"
+    );
+    assert_eq!(p.layout.routes, before.layout.routes);
+    assert_eq!(p.circuit.wires.last().unwrap().nodes, [a, b]);
+    assert_eq!(
+        Project::decode(&serde_json::to_string(&p).unwrap()).unwrap(),
+        p
+    );
+    d.history(false, t);
+    assert_eq!(d.session.project(), &before);
+    d.history(true, t);
+    assert_eq!(d.session.project(), &p);
+}
+
+#[test]
+fn reroute_is_explicit_for_manual_bends_and_preserves_a_blocked_route() {
+    let mut e = editor();
+    e.create(false);
+    let t = e.t();
+    let d = e.doc_mut();
+    let [a, b, obstacle] = [[-9., 12.], [9., 12.], [0., 12.]].map(|at| {
+        d.place_sheet(None, at, t);
+        d.selected.unwrap()
+    });
+    d.set_tool(Tool::Wire);
+    d.hit(a, t);
+    d.sheet_action(Interaction::Bend([0., 12.]), false, t);
+    d.hit(b, t);
+    let wire = d.selected.unwrap();
+    let manual = d.session.project().clone();
+    assert_eq!(manual.schematic().unwrap().routes[&wire], [[0., 12.]]);
+    d.reroute_wire(wire, t);
+    let routed = d.session.project().clone();
+    assert_eq!(manual.circuit, routed.circuit);
+    assert_eq!(manual.layout.routes, routed.layout.routes);
+    let mut sheet = routed.schematic().unwrap();
+    assert_eq!(sheet.routes[&wire].len(), 2);
+    d.history(false, t);
+    assert_eq!(d.session.project(), &manual);
+    d.history(true, t);
+    assert_eq!(d.session.project(), &routed);
+    sheet.buses.insert(wire, "DATA".into());
+    d.edit_sheet(sheet.clone(), t);
+    d.reroute_wire(wire, t);
+    assert_eq!(d.session.project().schematic().unwrap(), sheet);
+    sheet.buses.remove(&wire);
+    sheet.anchors.insert(obstacle, sheet.anchors[&a]);
+    d.edit_sheet(sheet.clone(), t);
+    d.reroute_wire(wire, t);
+    assert_eq!(d.session.project().schematic().unwrap(), sheet);
+    assert_eq!(d.error.as_deref(), Some(t.route_failed));
+}
+
+#[test]
 fn crossing_is_insulated_until_explicitly_joined() {
     let mut e = editor();
     e.create(false);
@@ -797,6 +989,7 @@ fn playback_uses_accepted_steps_and_respects_pause() {
     let original = d.readings().unwrap().clone();
     d.rack.record = Some(Ok(bench::Capture {
         traces: Default::default(),
+        spectra: Default::default(),
         frames,
     }));
     d.visual.animate = false;

@@ -189,6 +189,8 @@
   "reload_parts": "Import from components/",
   "loaded_parts": "Part types loaded",
   "no_dc": "DC simulation unavailable",
+  "route_failed": "No clear 2D route found within search limits. Existing route kept.",
+  "route_default": "No clear 2D route found within search limits. Using the default path.",
   "model": "Model",
   "datasheet": "Data sheet",
   "ratings": "Educational model limits",

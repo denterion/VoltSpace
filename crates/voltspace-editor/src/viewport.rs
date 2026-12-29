@@ -159,7 +159,11 @@ impl Editor {
                 first: d.first,
                 palette: p,
             };
-            let (response, action) = d.canvas.draw(&mut child, drawing);
+            let preview = &mut d.wire_preview;
+            let project = d.session.project();
+            let (response, action) = d.canvas.draw_routed(&mut child, drawing, move |nodes| {
+                preview.path(project, nodes).ok_or(t.route_default)
+            });
             if let Some(action) = action {
                 d.sheet_action(action, ui.input(|i| i.modifiers.shift), t);
             }

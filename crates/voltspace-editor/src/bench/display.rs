@@ -76,13 +76,96 @@ fn save(c: &Component, content: String) -> VsResult<String> {
     out.flush()?;
     Ok(file)
 }
+fn raw_csv(m: Meter, data: &Trace, bins: Option<&[(f64, f64)]>) -> String {
+    if let Some(bins) = bins {
+        let mut raw = String::from("frequency_Hz,peak_V\n");
+        for (f, v) in bins {
+            writeln!(raw, "{f},{v}").unwrap();
+        }
+        return raw;
+    }
+    if m.kind != Logic {
+        return data.csv(labels(m));
+    }
+    let mut raw = String::from("time_s,D1,D2,D3,D4\n");
+    for i in 0..N {
+        write!(raw, "{}", i as f64 * data.dt).unwrap();
+        for ch in &data.channels {
+            raw.push(',');
+            if let Some(y) = ch {
+                raw.push(if y[i] >= m.threshold { '1' } else { '0' });
+            }
+        }
+        raw.push('\n');
+    }
+    raw
+}
+
+fn summary_csv(m: Meter, data: &Trace) -> String {
+    let mut summary = String::from(
+        "channel,mean,rms,ac_rms,amplitude,frequency_Hz,period_s,phase_deg,continuity\n",
+    );
+    let field = |v: Option<f64>| v.map(|v| v.to_string()).unwrap_or_default();
+    for (i, &label) in labels(m).iter().enumerate() {
+        let Some(y) = data.get(i) else { continue };
+        let s = signal::stats(y, data.dt);
+        let phase = data.get(0).and_then(|x| signal::phase(x, y, data.dt));
+        let continuity = match m.range {
+            Range::Continuity if s.mean <= m.threshold => "1",
+            Range::Continuity => "0",
+            _ => "",
+        };
+        writeln!(
+            summary,
+            "{label},{},{},{},{},{},{},{},{continuity}",
+            s.mean,
+            s.rms,
+            s.ac,
+            s.amplitude,
+            field(s.period.map(f64::recip)),
+            field(s.period),
+            field(phase)
+        )
+        .unwrap();
+    }
+    summary
+}
+
+fn export_buttons(
+    ui: &mut Ui,
+    m: Meter,
+    data: &Trace,
+    bins: Option<&[(f64, f64)]>,
+    en: bool,
+) -> Option<String> {
+    let available = data.channels.iter().any(Option::is_some);
+    let raw = ui.add_enabled(
+        available && (m.kind != Spectrum || bins.is_some()),
+        Button::new("CSV"),
+    );
+    let summary = ui.add_enabled(available, Button::new(tr(en, "Итоги CSV", "Summary CSV")));
+    if raw.clicked() {
+        Some(raw_csv(m, data, bins))
+    } else if summary.clicked() {
+        Some(summary_csv(m, data))
+    } else {
+        None
+    }
+}
+
 impl Panel {
-    pub(super) fn show(&mut self, ui: &mut Ui, m: Meter, data: &Trace, c: &Component, en: bool) {
+    pub(super) fn show(
+        &mut self,
+        ui: &mut Ui,
+        m: Meter,
+        data: &Trace,
+        bins: Option<&[(f64, f64)]>,
+        c: &Component,
+        en: bool,
+    ) {
         let scope = matches!(m.kind, Scope2 | Scope4);
-        let mut csv = None;
         if m.kind == Spectrum {
-            if let Some(y) = data.get(0) {
-                let bins = signal::spectrum(y, data.dt);
+            if let Some(bins) = bins {
                 let (f, peak) = bins
                     .iter()
                     .copied()
@@ -94,27 +177,29 @@ impl Panel {
                     bins[1].0,
                     bins.last().unwrap().0
                 ));
-                if peak > 1e-12 * bins[0].1.max(1.) {
-                    ui.strong(format!("MAX   {f:.3} Hz    {peak:.6} Vpk"));
+                if peak > 1e-12 * bins[0].1 {
+                    ui.strong(format!("MAX   {f:.3} Hz    {peak:.6e} Vpk"));
                 } else {
                     ui.weak(tr(en, "Нет переменной составляющей", "No AC signal"));
                 }
                 let peak = peak.max(bins[0].1);
                 let (p, r) = grid(ui);
-                for &(hz, v) in &bins {
+                for &(hz, v) in bins {
                     let x = r.left() + r.width() * (hz / bins.last().unwrap().0) as f32;
                     let top = r.bottom() - r.height() * (v / peak.max(1e-24)).min(1.) as f32;
                     p.vline(x, top..=r.bottom(), Stroke::new(1.3, COLORS[1]));
                 }
-                csv = Some(bins);
             } else {
                 ui.weak("CH1 —");
             }
         } else if scope || matches!(m.kind, Logic | Generator) {
             self.plot(ui, m, data, en);
         } else if let Some(y) = data.get(0) {
-            let s = signal::stats(y, data.dt);
+            let (s, timing) = signal::measure(y, data.dt);
             let reading = match m.kind {
+                Counter if timing.is_some() && s.period.is_none() => {
+                    tr(en, "Нестабильный период", "Unstable period").into()
+                }
                 Counter => s
                     .period
                     .map(|t| format!("{:.5} Hz", 1. / t))
@@ -139,6 +224,30 @@ impl Panel {
                 },
             };
             ui.label(RichText::new(reading).monospace().size(21.).strong());
+            if m.kind == Counter
+                && let Some(t) = timing
+            {
+                if t.intervals == 1 {
+                    ui.weak(tr(
+                        en,
+                        "Один интервал. Увеличьте запись для проверки.",
+                        "One interval. Extend the record to check stability.",
+                    ));
+                } else {
+                    ui.monospace(format!(
+                        "{} {}   ·   {} {:.2}%",
+                        tr(en, "Интервалы", "Intervals"),
+                        t.intervals,
+                        tr(en, "Разброс", "Spread"),
+                        t.spread * 100.
+                    ))
+                    .on_hover_text(tr(
+                        en,
+                        "(Tmax − Tmin) / Tср. Предел 10 %.",
+                        "(Tmax − Tmin) / Tmean. Limit 10%.",
+                    ));
+                }
+            }
             if m.kind == Wattmeter {
                 ui.monospace(format!(
                     "U rms {:.5} V     I rms {:.7} A",
@@ -157,47 +266,8 @@ impl Panel {
         }
         ui.horizontal_wrapped(|ui| {
             ui.weak(format!("{}   ·   {:.3} kSa/s", N, 0.001 / data.dt));
-            if ui
-                .add_enabled(
-                    data.channels.iter().any(Option::is_some),
-                    Button::new("CSV"),
-                )
-                .clicked()
-            {
-                let mut raw = data.csv(labels(m));
-                if m.kind == Logic {
-                    raw = String::from("time_s,D1,D2,D3,D4\n");
-                    for i in 0..N {
-                        write!(raw, "{}", i as f64 * data.dt).unwrap();
-                        for ch in &data.channels {
-                            raw.push(',');
-                            if let Some(y) = ch {
-                                raw.push(if y[i] >= m.threshold { '1' } else { '0' })
-                            }
-                        }
-                        raw.push('\n');
-                    }
-                }
-                if let Some(bins) = csv {
-                    raw = String::from("frequency_Hz,peak_V\n");
-                    for (f, v) in bins {
-                        writeln!(raw, "{f},{v}").unwrap();
-                    }
-                }
-                self.saved = save(c, raw).unwrap_or_else(|e| e.to_string());
-            }
-            if data.channels.iter().any(Option::is_some) && ui.button(tr(en,"Итоги CSV","Summary CSV")).clicked(){
-                let mut summary=String::from("channel,mean,rms,ac_rms,amplitude,frequency_Hz,period_s,phase_deg,continuity\n");
-                for (i,&label) in labels(m).iter().enumerate(){
-                    if let Some(y)=data.get(i){
-                        let s=signal::stats(y,data.dt);
-                        let field=|v:Option<f64>|v.map(|v|v.to_string()).unwrap_or_default();
-                        let phase=data.get(0).and_then(|x|signal::phase(x,y,data.dt));
-                        let continuity=if m.range==Range::Continuity{if s.mean<=m.threshold{"1"}else{"0"}}else{""};
-                        writeln!(summary,"{label},{},{},{},{},{},{},{},{continuity}",s.mean,s.rms,s.ac,s.amplitude,field(s.period.map(|t|1./t)),field(s.period),field(phase)).unwrap();
-                    }
-                }
-                self.saved=save(c,summary).unwrap_or_else(|e|e.to_string());
+            if let Some(csv) = export_buttons(ui, m, data, bins, en) {
+                self.saved = save(c, csv).unwrap_or_else(|e| e.to_string());
             }
         });
         if !self.saved.is_empty() {
@@ -349,13 +419,11 @@ impl Panel {
                         );
                     }
                 });
-                let [a, b] = self.cursors.map(|v| (start + span * v).round() as usize);
-                if a < N && b < N {
-                    ui.monospace(format!(
-                        "Δt {:.6e} s    ΔV {:.6} V",
-                        (b as f64 - a as f64) * data.dt,
-                        y[b] - y[a]
-                    ));
+                let [a, b] = self.cursors.map(|v| start + span * v);
+                if let Some((dt, dv)) = cursor_delta(y, data.dt, a, b, logic) {
+                    ui.monospace(format!("Δt {dt:.6e} s    ΔV {dv:.6e} V"));
+                } else {
+                    ui.weak(tr(en, "Курсор вне записи", "Cursor outside capture"));
                 }
             }
         }
@@ -378,4 +446,109 @@ impl Panel {
             }
         }
     }
+}
+
+// Fractional indices follow the same straight segments as the analog trace.
+fn cursor_delta(y: &[f64], dt: f64, a: f64, b: f64, logic: bool) -> Option<(f64, f64)> {
+    let at = |x: f64| {
+        if !(0.0..=y.len().checked_sub(1)? as f64).contains(&x) {
+            return None;
+        }
+        if logic {
+            return Some(y[x.floor() as usize]);
+        }
+        let f = x.fract();
+        Some(y[x.floor() as usize] * (1. - f) + y[x.ceil() as usize] * f)
+    };
+    Some(((b - a) * dt, at(b)? - at(a)?))
+}
+
+#[test]
+fn csv_buttons_export_measured_values() {
+    use bevy_egui::egui::Event::{PointerButton as Press, PointerMoved};
+    let ctx = Context::default();
+    let (project, id) = reference(Counter);
+    let cap = acquire(&project, 0.01, 50., &Control::default()).unwrap();
+    let trace = &cap.traces[&id];
+    let mut result = None;
+    let mut frame = |events| {
+        let mut rect = Rect::NOTHING;
+        let mut output = ctx.run_ui(
+            RawInput {
+                events,
+                ..Default::default()
+            },
+            |ui| {
+                rect = ui
+                    .horizontal(|ui| {
+                        if let Some(csv) =
+                            export_buttons(ui, Meter::new(Counter), trace, None, true)
+                        {
+                            result = Some(csv);
+                        }
+                    })
+                    .response
+                    .rect;
+            },
+        );
+        output.textures_delta.clear();
+        (rect, result.take())
+    };
+    let (rect, _) = frame(vec![]);
+    let mut click = |x| {
+        let pos = pos2(x, rect.center().y);
+        frame(vec![PointerMoved(pos)]);
+        let button = |pressed| Press {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        frame(vec![button(true)]);
+        frame(vec![button(false)]).1.unwrap()
+    };
+    let raw = click(rect.left() + 12.);
+    assert_eq!(raw, trace.csv(&["voltage_V"]));
+    let summary = click(rect.right() - 15.);
+    let row: Vec<_> = summary.lines().nth(1).unwrap().split(',').collect();
+    assert_eq!(row.len(), 9);
+    assert!((row[5].parse::<f64>().unwrap() - 1000.).abs() < 0.01);
+}
+
+#[test]
+fn csv_preserves_missing_readings_and_spectrum_units() {
+    let trace = Trace {
+        dt: 0.001,
+        channels: vec![Some(vec![1.5; N]), None, Some(vec![0.; N]), None],
+    };
+    let logic = raw_csv(Meter::new(Logic), &trace, None);
+    assert_eq!(logic.lines().nth(1), Some("0,1,,0,"));
+    let bins = signal::spectrum(trace.get(0).unwrap(), trace.dt);
+    let csv = raw_csv(Meter::new(Spectrum), &trace, Some(&bins));
+    assert!(csv.starts_with("frequency_Hz,peak_V\n0,1.5\n"));
+    assert_eq!(csv.lines().count(), N / 2 + 2);
+    let irregular = Trace {
+        dt: 0.001,
+        channels: vec![Some(vec![-1., 1., -1., 1., 1., 1., 1., -1., 1.])],
+    };
+    let summary = summary_csv(Meter::new(Counter), &irregular);
+    assert!(summary.lines().nth(1).unwrap().ends_with(",,,,"));
+}
+
+#[test]
+fn cursors_interpolate_without_extrapolating() {
+    let ramp = [0., 4., 8.];
+    assert_eq!(
+        cursor_delta(&ramp, 0.5, 0.125, 0.375, false),
+        Some((0.125, 1.))
+    );
+    assert_eq!(
+        cursor_delta(&ramp, 0.5, 0.125, 0.375, true),
+        Some((0.125, 0.))
+    );
+    assert_eq!(
+        cursor_delta(&ramp, 0.5, 2., 0.25, false),
+        Some((-0.875, -7.))
+    );
+    assert_eq!(cursor_delta(&ramp, 0.5, 1., 2.01, false), None);
 }

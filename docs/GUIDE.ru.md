@@ -1,12 +1,12 @@
-# VoltSpace · руководство по версии 0.1.0-alpha.2
+# VoltSpace · руководство по версии 0.1.0-alpha.3
 
 [На главную](../README.ru.md)
 
 ## Установка Alpha
 
-[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/VoltSpace-0.1.0-alpha.2-windows-x64-setup.exe) · [Linux из Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1)
+[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.3/VoltSpace-0.1.0-alpha.3-windows-x64-setup.exe) · [Linux из Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1)
 
-В Alpha 2 для Windows есть вводный опыт с делителем. Повторить его можно через «Справка → Вводный инструктаж». В библиотеке доступны фильтр DC и поиск по нескольким словам, например `дроссель 2,2мГн`.
+В Alpha 3 для Windows есть вводный опыт с делителем. Повторить его можно через «Справка → Вводный инструктаж». В библиотеке доступны фильтр DC и поиск по нескольким словам, например `дроссель 2,2мГн`.
 
 Для [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage) разрешите исполнение файла командой `chmod +x VoltSpace-0.1.0-alpha.1-linux-x64.AppImage` и запустите его. Без FUSE используйте `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage --appimage-extract` и затем `./squashfs-root/AppRun`. Рабочий каталог этого варианта по умолчанию — `~/.local/share/voltspace`. Примеры и руководство доступны в распакованной папке.
 

@@ -1,8 +1,64 @@
 use super::*;
 use voltspace_project::sheet::{Point, Sheet};
 use voltspace_render::diagram::Diagram;
+mod routing;
+
+/// One entry per document, including a failed search. Sheet edits invalidate it.
+#[derive(Default)]
+pub(super) struct WirePreview {
+    nodes: Option<[Object; 2]>,
+    bends: Option<Vec<Point>>,
+}
+impl WirePreview {
+    pub(super) fn path(&mut self, p: &Project, nodes: [Object; 2]) -> Option<&[Point]> {
+        if self.nodes != Some(nodes) {
+            let sheet = p.layout.sheet.as_deref()?;
+            self.bends = routing::plan(p, sheet, nodes).filter(|bends| {
+                sheet.routes.values().map(Vec::len).sum::<usize>() + bends.len() <= 4096
+            });
+            self.nodes = Some(nodes);
+        }
+        self.bends.as_deref()
+    }
+}
 
 impl Document {
+    pub(super) fn plan_wire(&mut self, node: Object, t: Words) {
+        let Some(start) = self.first else {
+            return;
+        };
+        if start == node || !self.canvas.bends.is_empty() {
+            return;
+        }
+        match self
+            .wire_preview
+            .path(self.session.project(), [start, node])
+        {
+            Some(bends) => self.canvas.bends.extend_from_slice(bends),
+            None => self.note(t.route_default),
+        }
+    }
+
+    pub(super) fn reroute_wire(&mut self, id: Object, t: Words) {
+        let p = self.session.project();
+        let Some(w) = p.circuit.wires.iter().find(|w| w.id == id) else {
+            return;
+        };
+        let mut sheet = p.schematic().unwrap();
+        if sheet.buses.contains_key(&id) {
+            return;
+        }
+        let Some(bends) = routing::plan(p, &sheet, w.nodes) else {
+            self.report(t.route_failed);
+            return;
+        };
+        if bends.is_empty() {
+            sheet.routes.remove(&id);
+        } else {
+            sheet.routes.insert(id, bends);
+        }
+        self.edit_sheet(sheet, t);
+    }
     pub fn edit_sheet(&mut self, sheet: Sheet, t: Words) {
         let mut p = self.session.project().clone();
         if p.layout.sheet.as_deref() != Some(&sheet) {
@@ -163,6 +219,7 @@ impl Document {
             Interaction::Junction(w, i, p) => self.junction_sheet(w, i, p, t),
             Interaction::Clear => {
                 self.select(None);
+                self.wire_preview = Default::default();
                 self.first = None;
                 self.spatial.bends.clear();
                 self.canvas.bends.clear();
@@ -230,6 +287,20 @@ impl Document {
         }
         if wire {
             let mut sheet = self.session.project().schematic().unwrap();
+            if sheet.buses.contains_key(&id) {
+                return;
+            }
+            if ui
+                .button(if en {
+                    "Route around symbols"
+                } else {
+                    "Обойти компоненты"
+                })
+                .clicked()
+            {
+                self.reroute_wire(id, t);
+                return;
+            }
             if sheet.routes.contains_key(&id)
                 && ui
                     .button(if en {
