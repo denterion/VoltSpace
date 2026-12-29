@@ -1,12 +1,16 @@
 ![Логотип VoltSpace](assets/icons/voltspace.svg)
 
-# VoltSpace 0.1.0-alpha.1
+# VoltSpace 0.1.0-alpha.2
 
-[English](README.md) · [Скачать Alpha](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1) · [Восемь проектов](assets/examples/alpha) · [Планы](ROADMAP.md)
+[English](README.md) · [Скачать Alpha](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.2) · [Восемь проектов](assets/examples/alpha) · [Планы](ROADMAP.md)
 
 ![Затухающие колебания RLC в VoltSpace](docs/ui/alpha-rlc.png)
 
 ## Установка Alpha
+
+[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/VoltSpace-0.1.0-alpha.2-windows-x64-setup.exe) · [Linux из Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1)
+
+В Alpha 2 для Windows есть вводный опыт с делителем. Повторить его можно через «Справка → Вводный инструктаж». В библиотеке доступны фильтр DC и поиск по нескольким словам, например `дроссель 2,2мГн`.
 
 Для [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage) разрешите исполнение файла командой `chmod +x VoltSpace-0.1.0-alpha.1-linux-x64.AppImage` и запустите его. Без FUSE используйте `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage --appimage-extract` и затем `./squashfs-root/AppRun`. Рабочий каталог этого варианта по умолчанию — `~/.local/share/voltspace`. Примеры и руководство доступны в распакованной папке.
 
@@ -74,7 +78,7 @@ cargo run --locked -p voltspace-app
 
 ## Библиотека
 
-[Каталог, распиновка и импорт JSON, GLB и glTF](assets/components/README.md). Встроено 59 типов. Для 31 доступна рабочая точка DC, для 25 — цифровое моделирование. Часть типов поддерживает оба режима. При отсутствии модели в выбранном решателе расчёт блокируется с диагностикой. Импортируйте собственные типы через «Компоненты» → «Импорт из components/».
+[Каталог, распиновка и импорт JSON, GLB и glTF](assets/components/README.md). Встроено 65 типов. Для 37 доступна рабочая точка DC, для 25 — цифровое моделирование. Часть типов поддерживает оба режима. При отсутствии модели в выбранном решателе расчёт блокируется с диагностикой. Импортируйте собственные типы через «Компоненты» → «Импорт из components/».
 
 ## Пространственный редактор
 

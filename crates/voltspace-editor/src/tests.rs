@@ -5,6 +5,16 @@ fn editor() -> Editor {
 }
 
 #[test]
+fn reload_preserves_part_and_cancels_pending_placement() {
+    let mut e = editor();
+    e.kind = 3;
+    e.tool(Tool::Insert(3));
+    e.reload_parts();
+    assert_eq!(e.doc().library[e.kind].id, "vs.capacitor");
+    assert!(matches!(e.doc().tool, Tool::Select));
+}
+
+#[test]
 fn separate_tabs_and_history() {
     let mut e = editor();
     let t = e.t();
@@ -1056,10 +1066,12 @@ fn running_dc_replaces_stale_jobs_and_stops() {
 fn start_preview_opens_the_chosen_value_and_keeps_user_tabs() {
     let mut s = Screen::new();
     s.editor.start_page(true).unwrap();
+    assert!(!s.editor.layout.intro_seen);
     s.frame(vec![]);
     s.click(452., 629.);
     s.click(1160., 635.);
     assert!(s.editor.start.is_none());
+    assert!(s.editor.layout.intro_seen);
     assert_eq!(s.editor.tabs.len(), 1);
     let project = s.editor.doc().session.project();
     let r2 = &project.circuit.components[2];
@@ -1086,6 +1098,37 @@ fn start_preview_opens_the_chosen_value_and_keeps_user_tabs() {
             .value_si,
         1000.
     );
+}
+
+#[test]
+fn first_experiment_skip_persists_and_can_be_replayed() {
+    let mut s = Screen::new();
+    let escape = |s: &mut Screen| {
+        for pressed in [true, false] {
+            s.frame(vec![bevy_egui::egui::Event::Key {
+                key: Key::Escape,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            }]);
+        }
+    };
+    s.editor.start_page(true).unwrap();
+    escape(&mut s);
+    assert!(s.editor.start.is_some());
+    let json = serde_json::to_string(&s.editor.layout).unwrap();
+    let saved: LayoutConfig = serde_json::from_str(&json).unwrap();
+    assert!(saved.intro_seen);
+    s.editor = Editor::with_config(Settings::default(), saved).unwrap();
+    s.editor.start_page(true).unwrap();
+    escape(&mut s);
+    assert!(s.editor.start.is_none());
+    s.editor.start_tour().unwrap();
+    escape(&mut s);
+    assert!(s.editor.start.is_some());
+    escape(&mut s);
+    assert!(s.editor.start.is_none());
 }
 
 #[test]

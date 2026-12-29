@@ -7,6 +7,14 @@ pub(super) struct Start {
     solution: SimulationResult,
     r2: f64,
     guide: bool,
+    tour: Option<Lesson>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Lesson {
+    Inspect,
+    Adjust,
+    Read,
 }
 
 pub(super) fn signature(paint: &Painter, rect: Rect, color: Color32) {
@@ -75,7 +83,15 @@ impl Editor {
             solution,
             r2,
             guide: false,
+            tour: (initial && !self.layout.intro_seen).then_some(Lesson::Inspect),
         });
+        Ok(())
+    }
+    pub(super) fn start_tour(&mut self) -> VsResult<()> {
+        self.start_page(false)?;
+        if let Some(page) = &mut self.start {
+            page.tour = Some(Lesson::Inspect);
+        }
         Ok(())
     }
     pub(super) fn leave_start(&mut self) {
@@ -101,6 +117,8 @@ impl Editor {
             if self.dialog.take().is_none() {
                 if page.guide {
                     page.guide = false
+                } else if page.tour.take().is_some() {
+                    self.layout.intro_seen = true;
                 } else {
                     resume = true
                 }
@@ -160,6 +178,16 @@ impl Editor {
                 if action(ui, Icon::Book, tr("Документация", "Documentation"), "F1", p)
                 {
                     page.guide = !page.guide;
+                }
+                if action(
+                    ui,
+                    Icon::Probe,
+                    tr("Вводный инструктаж", "First experiment"),
+                    "",
+                    p,
+                ) {
+                    page.guide = false;
+                    page.tour = Some(Lesson::Inspect);
                 }
                 ui.add_space(12.);
                 ui.separator();
@@ -246,6 +274,8 @@ impl Editor {
                 ui.label(
                     RichText::new(if page.guide {
                         tr("Документация", "Documentation")
+                    } else if page.tour.is_some() {
+                        tr("Первый опыт", "First experiment")
                     } else {
                         tr("Демонстрационные схемы", "Example circuits")
                     })
@@ -254,7 +284,11 @@ impl Editor {
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if ui
-                        .button(tr("К редактору  ·  Esc", "Editor  ·  Esc"))
+                        .button(if page.tour.is_some() || page.guide {
+                            tr("К редактору", "Editor")
+                        } else {
+                            tr("К редактору  ·  Esc", "Editor  ·  Esc")
+                        })
                         .clicked()
                     {
                         resume = true;
@@ -280,25 +314,84 @@ impl Editor {
                 });
                 return;
             }
-            ui.horizontal(|ui| {
-                if ui.button("LED  ·  3D").clicked() {
-                    self.demo();
-                }
-                if ui.button("RLC  ·  4 ms").clicked()
-                    && let Err(e) = self.rlc_demo()
-                {
-                    self.doc_mut().report(e);
-                }
-                if ui
-                    .button(tr("Цифровой счётчик", "Digital counter"))
-                    .clicked()
-                {
-                    self.counter_demo();
-                }
-                if ui.button(tr("Нагрев", "Thermal")).clicked() {
-                    self.thermal_demo();
-                }
-            });
+            if let Some(step) = page.tour {
+                let (index, title, instruction) = match step {
+                    Lesson::Inspect => (
+                        1,
+                        tr("Найдите выход OUT", "Locate OUT"),
+                        tr(
+                            "Источник даёт 9 В. R1 и R2 делят напряжение. На схеме выделен R2. Напряжение на нём, ток и мощность показаны под схемой.",
+                            "The supply delivers 9 V. R1 and R2 divide the voltage. R2 is highlighted. Its voltage, current and power appear below the circuit.",
+                        ),
+                    ),
+                    Lesson::Adjust => (
+                        2,
+                        tr("Измените сопротивление", "Change the resistance"),
+                        tr(
+                            "Под схемой выберите для R2 значение 1 кОм. Сопротивления сравняются. Как изменится напряжение на выходе?",
+                            "Choose 1 kΩ for R2 below the diagram to match R1. What happens to the output voltage?",
+                        ),
+                    ),
+                    Lesson::Read => (
+                        3,
+                        tr("Проверьте результат", "Check the result"),
+                        tr(
+                            "При равных сопротивлениях на выходе половина напряжения питания. Откройте схему, выберите R2 и измените номинал в свойствах. F5 — расчёт, Ctrl+S — сохранить.",
+                            "Equal resistances split the supply in half. Open the circuit, select R2 and edit its value in Properties. F5 runs the solver. Ctrl+S saves your work.",
+                        ),
+                    ),
+                };
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(p.mint, RichText::new(format!("{index} / 3")).monospace());
+                    ui.strong(title);
+                    if step != Lesson::Inspect && ui.button(tr("Назад", "Back")).clicked() {
+                        page.tour = Some(if step == Lesson::Read {
+                            Lesson::Adjust
+                        } else {
+                            Lesson::Inspect
+                        });
+                    }
+                    if step == Lesson::Inspect && ui.button(tr("Далее", "Next")).clicked() {
+                        page.tour = Some(Lesson::Adjust);
+                    }
+                    if step == Lesson::Adjust
+                        && page.r2 == 1000.
+                        && ui.button(tr("Проверить", "Check")).clicked()
+                    {
+                        page.tour = Some(Lesson::Read);
+                    }
+                    let label = if step == Lesson::Read {
+                        tr("Готово", "Done")
+                    } else {
+                        tr("Пропустить  ·  Esc", "Skip  ·  Esc")
+                    };
+                    if ui.button(label).clicked() {
+                        page.tour = None;
+                        self.layout.intro_seen = true;
+                    }
+                });
+                ui.label(instruction);
+            } else {
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button("LED  ·  3D").clicked() {
+                        self.demo();
+                    }
+                    if ui.button("RLC  ·  4 ms").clicked()
+                        && let Err(e) = self.rlc_demo()
+                    {
+                        self.doc_mut().report(e);
+                    }
+                    if ui
+                        .button(tr("Цифровой счётчик", "Digital counter"))
+                        .clicked()
+                    {
+                        self.counter_demo();
+                    }
+                    if ui.button(tr("Нагрев", "Thermal")).clicked() {
+                        self.thermal_demo();
+                    }
+                });
+            }
             ui.add_space(8.);
             ui.separator();
             ui.horizontal(|ui| {
@@ -338,6 +431,13 @@ impl Editor {
                         Ok(s) => {
                             page.solution = s;
                             page.r2 = value;
+                            if page.tour.is_some() {
+                                page.tour = Some(if value == 1000. {
+                                    Lesson::Read
+                                } else {
+                                    Lesson::Adjust
+                                });
+                            }
                         }
                         Err(e) => {
                             page.demo.circuit.components[2].parameter.value_si = page.r2;
@@ -373,6 +473,7 @@ impl Editor {
         };
         root.scope_builder(UiBuilder::new().max_rect(bounds), content);
         if divider {
+            self.layout.intro_seen |= page.tour.is_some();
             self.next += 1;
             self.open(Ok(page.demo.clone()), format!("divider-{}", self.next));
             self.view(false);

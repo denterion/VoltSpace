@@ -1,25 +1,20 @@
-# VoltSpace 0.1.0-alpha.1
+# VoltSpace 0.1.0-alpha.2 · Windows offline edition
 
-First public preview for students, educators and circuit simulation developers. English and Russian UI. The built-in course is in Russian.
+**[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/VoltSpace-0.1.0-alpha.2-windows-x64-setup.exe)**
 
-## Downloads
+Запустите EXE, выберите язык и папку, нажмите «Установить». В комплекте редактор, собственный решатель, 65 элементов, восемь проектов и руководство. Для первого опыта выберите R2 = 1 кОм. Ожидаемое напряжение на выходе — 4,5 В. Вводный инструктаж можно повторить через «Справка».
 
-- Windows x64 portable ZIP and per-user setup EXE. These files are unsigned. Extract the ZIP before starting VoltSpace.exe. Install into an empty directory.
-- Linux x86-64 tar.gz. Experimental cross-build for glibc 2.35 or later. Extract, enter the directory and run `./voltspace` with X11 or XWayland and Vulkan.
-- Linux AppImage. Run `chmod +x VoltSpace-0.1.0-alpha.1-linux-x64.AppImage` and launch the file. Without FUSE use `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage --appimage-extract` then `./squashfs-root/AppRun`. The launcher uses `$XDG_DATA_HOME/voltspace` or `~/.local/share/voltspace`.
-- The supplemental crate-sources ZIP contains 447 unmodified crates.io archives checked against Cargo.lock for the two release targets. Download the GitHub source archive for the application itself.
-- Check files against SHA256SUMS. Source and build scripts are available at [the exact release tag](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.1). No macOS build has been verified.
+Установка выполняется для текущего пользователя без прав администратора. Используйте отдельную пустую папку. Сохраните копии старых работ и откройте нужные .voltspace перетаскиванием в окно. Для проверки файла сравните SHA-256 с SHA256SUMS. Цифровой подписи нет.
 
-Open manual/index.html for offline help. Drag assets/examples/alpha/rc.voltspace into the window. Run Transient with C1 selected and check for approximately 3.79 V at 1 ms. The transformer uses the dedicated lab 16 protocol. For the rectifier set the stop time to 0.04 s.
+## Windows x64
 
-## Before reporting results
+Download the setup EXE or extract the portable ZIP to a writable folder. Setup offers Russian and English, an optional shortcut and launch on completion. All standard features work offline with the native solver. Use an existing graphics driver supporting Vulkan or DirectX 12. Optional ngspice comparisons require a separately supplied trusted binary. No downloader is included.
 
-The workspace passed 135 tests on Windows GNU and Ubuntu, including ngspice comparisons. The Windows ZIP was launched and the installer removed without deleting a test project. The [AppImage packaging revision](https://github.com/denterion/VoltSpace/tree/2b227d705cb3797a37d72efc5007ef139255373f/packaging) uses the tagged Linux executable. [CI verified extraction and startup](https://github.com/denterion/VoltSpace/actions/runs/52335439452) on Ubuntu 24.04 with Xvfb and software Vulkan. Direct FUSE mounting and physical Linux GPUs remain untested. Cargo audit 0.23.0 reported one unmaintained transitive dependency, paste 1.0.15 (RUSTSEC-2024-0436). The external ngspice process has no OS-enforced memory quota.
+- Try the three-step voltage divider tutorial or replay it from Help.
+- Search parts by name and value, filter for DC models, and keep the preview selection across catalog reloads.
+- Explore two piecewise diode models, a current shunt, a power resistor, a ceramic capacitor and a filter choke. Ratings are illustrative. No new semiconductor characterization is claimed.
+- Open manual/index.html for offline help. Save important work outside the installation directory. The uninstaller removes bundled examples. Use Save As for your own copies.
 
-Back up projects and use a writable directory. Some 3D parts only have visual models. The field, thermal and mounting tools have restricted assumptions. SPICE support covers a subset, with ngspice supplied separately by the user. On narrow displays move the analysis window away from node labels. No manufacturing or safety certification is implied.
+This is a Windows preview. [Linux downloads from Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1) remain available. No macOS build. No manufacturing or safety certification. The optional external solver lacks an OS memory quota. The unmaintained transitive dependency paste is tracked in KNOWN_ISSUES.md.
 
-[Report a reproducible problem](https://github.com/denterion/VoltSpace/issues/new/choose) with a minimal synthetic circuit and units. [Report vulnerabilities privately](https://github.com/denterion/VoltSpace/security/advisories/new).
-
-## Кратко по-русски
-
-Первая публичная Alpha. Сохраните копии проектов. Выберите переносимый ZIP или установщик Windows для текущего пользователя. Linux-сборка экспериментальная. Для начала перетащите проект из assets/examples/alpha в окно программы. [Руководство на русском](https://github.com/denterion/VoltSpace/blob/v0.1.0-alpha.1/README.ru.md).
+[Source code](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.2) · [Report a bug](https://github.com/denterion/VoltSpace/issues/new/choose) · [Private reports](https://github.com/denterion/VoltSpace/security/advisories/new)

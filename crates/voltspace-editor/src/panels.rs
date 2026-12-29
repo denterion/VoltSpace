@@ -98,15 +98,15 @@ pub(super) fn categories(t: Words) -> [(Category, &'static str); 5] {
 }
 fn mark(ui: &Ui, at: Pos2, spec: &Spec, size: f32, color: Color32) {
     let idx = match spec.id.as_str() {
-        "vs.resistor" => 0,
+        "vs.resistor" | "vs.shunt" | "vs.load" => 0,
         "vs.dc-voltage" => 1,
         "vs.dc-current" => 2,
-        "vs.capacitor" => 4,
+        "vs.capacitor" | "vs.ceramic" => 4,
         "vs.led" => 5,
         "vs.rheostat" => 6,
         "vs.potentiometer" => 7,
-        "vs.inductor" => 8,
-        "vs.diode" => 9,
+        "vs.inductor" | "vs.choke" => 8,
+        "vs.diode" | "vs.diode-pwl" | "vs.schottky" => 9,
         "vs.electrolytic" => 10,
         _ => {
             ui.painter().text(
@@ -120,6 +120,40 @@ fn mark(ui: &Ui, at: Pos2, spec: &Spec, size: f32, color: Color32) {
         }
     };
     symbol(ui, at, idx, size, color);
+}
+fn normalized(s: &str) -> String {
+    s.to_lowercase()
+        .replace(',', ".")
+        .replace("мк", "µ")
+        .replace(['μ', 'u'], "µ")
+        .replace("ом", "ω")
+        .replace("ohm", "ω")
+        .replace("гн", "h")
+        .replace('ф', "f")
+        .replace('н', "n")
+        .replace('м', "m")
+        .replace('к', "k")
+}
+fn matches_part(part: &Spec, query: &str) -> bool {
+    if query.is_empty() {
+        return true;
+    }
+    let text = format!(
+        "{} {} {} {} {} {} {:?} {:?}",
+        part.id,
+        part.ru,
+        part.en,
+        part.prefix,
+        part.symbol,
+        part.pins.join(" "),
+        part.model,
+        part.package
+    )
+    .to_lowercase();
+    let nominal = normalized(&quantity(part.nominal, &part.unit)).replace(' ', "");
+    query
+        .split_whitespace()
+        .all(|word| text.contains(word) || nominal.contains(&normalized(word)))
 }
 fn details(ui: &mut Ui, part: &Spec, t: Words, en: bool) {
     ui.label(part.doc(en));
@@ -144,6 +178,24 @@ fn details(ui: &mut Ui, part: &Spec, t: Words, en: bool) {
     ui.label(&part.source);
     ui.monospace(&part.license);
 }
+#[test]
+fn part_search_accepts_units_and_multiple_words() {
+    let parts = voltspace_components::builtins();
+    for (query, id) in [
+        ("ceramic 100nf", "vs.ceramic"),
+        ("100 нф керамич", "vs.ceramic"),
+        ("резистор 1ком", "vs.resistor"),
+        ("дроссель 2,2мгн", "vs.choke"),
+        ("schottky 300mv", "vs.schottky"),
+    ] {
+        let matches: Vec<_> = parts
+            .iter()
+            .filter(|s| matches_part(s, query))
+            .map(|s| s.id.as_str())
+            .collect();
+        assert_eq!(matches, [id], "{query}");
+    }
+}
 impl Editor {
     pub(super) fn library(&mut self, ui: &mut Ui) {
         let t = self.t();
@@ -157,11 +209,17 @@ impl Editor {
                     .desired_width(ui.available_width()),
             );
         });
-        ui.horizontal(|ui| {
+        let en = self.settings.english;
+        ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.only_favorites, false, t.all);
             ui.selectable_value(&mut self.only_favorites, true, t.favorites);
+            ui.toggle_value(&mut self.only_dc, "DC")
+                .on_hover_text(if en {
+                    "Only parts with a DC model"
+                } else {
+                    "Только элементы с моделью для расчёта DC"
+                });
         });
-        let en = self.settings.english;
         let library = self.doc().library.clone();
         let query = self.search.trim().to_lowercase();
         let mut found = false;
@@ -177,10 +235,8 @@ impl Editor {
                         .filter(|(i, s)| {
                             s.category == cat
                                 && (!self.only_favorites || self.layout.favorite(*i, &s.id))
-                                && (query.is_empty()
-                                    || [&s.id, &s.ru, &s.en, &s.prefix, &s.symbol]
-                                        .iter()
-                                        .any(|v| v.to_lowercase().contains(&query)))
+                                && (!self.only_dc || s.model.supported())
+                                && matches_part(s, &query)
                         })
                         .collect();
                     if rows.is_empty() {
@@ -190,7 +246,10 @@ impl Editor {
                     CollapsingHeader::new(RichText::new(title).color(p.dim))
                         .id_salt(title)
                         .default_open(cat == Category::Passive)
-                        .open((!query.is_empty() || self.only_favorites).then_some(true))
+                        .open(
+                            (!query.is_empty() || self.only_favorites || self.only_dc)
+                                .then_some(true),
+                        )
                         .show(ui, |ui| {
                             for (i, part) in rows {
                                 ui.push_id(&part.id, |ui| {
@@ -295,6 +354,18 @@ impl Editor {
             });
         if !found {
             ui.weak(t.none_found);
+            if ui
+                .button(if en {
+                    "Clear filters"
+                } else {
+                    "Сбросить фильтры"
+                })
+                .clicked()
+            {
+                self.search.clear();
+                self.only_favorites = false;
+                self.only_dc = false;
+            }
         }
         section(ui, t.preview, p);
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.), Sense::hover());

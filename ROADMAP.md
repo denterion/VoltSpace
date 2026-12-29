@@ -2,6 +2,8 @@
 
 ## Public alpha
 
+Alpha 2 adds a bilingual Windows offline installer with a 1.5 GB installation budget, a first-run voltage divider experiment and six additional teaching components. Next checks include a clean offline Windows VM, installation under different display scaling settings and a Linux package for the updated catalog.
+
 0.1.0-alpha.1 is a preview for reproducible experiments. The next milestones are native Linux and Windows installation coverage, keyboard navigation, validation of switching events and nonlinear bias points, and independent review of lesson content. A stable release requires cross-platform regression coverage, migration and recovery tests on representative user projects, documented accuracy bounds and review of outstanding dependency and process isolation risks.
 
 ## Проверенное состояние 0.1

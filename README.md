@@ -2,13 +2,17 @@
 
 **An offline circuit workbench for Windows and Linux.** Draw a schematic, inspect the same circuit in 3D and compare the results with an analytical prediction. Built with Rust, Bevy, wgpu and egui. Free software under GPL-3.0-only. No account, telemetry or network service is required to run it.
 
-[Download 0.1.0-alpha.1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1) · [Русский](README.ru.md) · [Handbook](book/src/start.md) · [Examples](assets/examples/alpha) · [Contribute](CONTRIBUTING.md)
+[Download 0.1.0-alpha.2](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.2) · [Русский](README.ru.md) · [Handbook](book/src/start.md) · [Examples](assets/examples/alpha) · [Contribute](CONTRIBUTING.md)
 
 ![A simulated RLC step response with the capacitor voltage plotted over four milliseconds](docs/ui/alpha-rlc.png)
 
 ## Install the alpha
 
-Use the [release assets](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1). Check the downloaded filename and SHA-256 against the release checksums with `Get-FileHash <file>` in PowerShell or `sha256sum <file>` on Linux. Keep a backup of important work.
+[Download Windows setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/VoltSpace-0.1.0-alpha.2-windows-x64-setup.exe) · [Linux packages from Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1)
+
+Alpha 2 for Windows includes an optional first-run experiment, 65 parts, a DC filter and multi-word search. Try `ceramic 100nF`. Setup works offline.
+
+Use the [release assets](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.2). Check the downloaded filename and SHA-256 against the release checksums with `Get-FileHash <file>` in PowerShell or `sha256sum <file>` on Linux. Keep a backup of important work.
 
 - **Windows x64** · Extract the portable ZIP to a writable folder and run `VoltSpace.exe`, or run the unsigned per-user setup program in a new directory. No administrator access is required.
 - **Linux x86-64** · Extract the tarball with `tar -xzf VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz`, enter the extracted directory and run `./voltspace`. Use a recent distribution with X11 or XWayland, libxkbcommon-x11 and a working Vulkan driver. See [platform status](RELEASE_NOTES.md).
@@ -44,7 +48,7 @@ sudo apt-get install g++ pkg-config libx11-dev libxkbcommon-dev libxkbcommon-x11
 ```sh
 git clone https://github.com/denterion/VoltSpace.git
 cd VoltSpace
-git checkout v0.1.0-alpha.1
+git checkout v0.1.0-alpha.2
 cargo run --release --locked -p voltspace-app
 ```
 

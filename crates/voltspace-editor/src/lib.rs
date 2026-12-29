@@ -52,6 +52,7 @@ pub struct Editor {
     search: String,
     kind: usize,
     only_favorites: bool,
+    only_dc: bool,
     dialog: Option<Dialog>,
     filename: String,
     palette: Palette,
@@ -128,6 +129,7 @@ impl Editor {
             search: String::new(),
             kind: 0,
             only_favorites: false,
+            only_dc: false,
             dialog: None,
             filename: String::new(),
             layout_epoch: 0,
@@ -138,7 +140,14 @@ impl Editor {
         match voltspace_components::load_folder(Path::new("components")) {
             Ok(items) => {
                 let library = std::sync::Arc::new(items);
-                self.kind = 0;
+                if self.kind != WIRE {
+                    self.kind = self
+                        .doc()
+                        .library
+                        .get(self.kind)
+                        .and_then(|old| library.iter().position(|part| part.id == old.id))
+                        .unwrap_or(0);
+                }
                 for d in &mut self.tabs {
                     d.library = library.clone();
                     if matches!(d.tool, Tool::Insert(_)) {

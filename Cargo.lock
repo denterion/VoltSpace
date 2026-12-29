@@ -5159,7 +5159,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "voltspace-api"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "tracing",
  "voltspace-circuit",
@@ -5170,7 +5170,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-app"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "bevy",
  "bevy_egui",
@@ -5182,7 +5182,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-circuit"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "serde",
  "voltspace-core",
@@ -5190,7 +5190,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-components"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "gltf",
  "serde",
@@ -5201,7 +5201,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-core"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "serde",
  "thiserror 2.0.24",
@@ -5210,7 +5210,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-editor"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "bevy_egui",
  "serde",
@@ -5232,7 +5232,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-i18n"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -5240,7 +5240,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-instruments"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "voltspace-circuit",
  "voltspace-core",
@@ -5248,7 +5248,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-labs"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "criterion",
  "rayon",
@@ -5267,7 +5267,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-physics"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "nalgebra",
  "serde",
@@ -5279,7 +5279,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-project"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "blake3",
  "serde",
@@ -5290,7 +5290,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-render"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "base64",
  "bevy",
@@ -5311,7 +5311,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-solver"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "faer",
  "num-complex",
@@ -5323,7 +5323,7 @@ dependencies = [
 
 [[package]]
 name = "voltspace-spice"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "voltspace-circuit",
  "voltspace-components",

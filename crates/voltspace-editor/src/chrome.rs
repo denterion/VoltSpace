@@ -482,6 +482,19 @@ impl Editor {
             }
         });
         ui.menu_button(t.help, |ui| {
+            if item(
+                ui,
+                if self.settings.english {
+                    "First experiment"
+                } else {
+                    "Вводный инструктаж"
+                },
+                "",
+                true,
+            ) && let Err(e) = self.start_tour()
+            {
+                self.doc_mut().report(e);
+            }
             if item(ui, t.shortcuts, "F1", true) {
                 self.dialog = Some(Dialog::Help);
             }

@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 import tomllib
 import zipfile
+from branding import installer_art
 
 cli = argparse.ArgumentParser()
 cli.add_argument("platform", choices=["windows", "linux"])
@@ -40,6 +41,13 @@ with tempfile.TemporaryDirectory(dir="target") as tmp:
         shutil.copytree("assets/"+folder,root/"assets"/folder)
     subprocess.run([sys.executable,"packaging/notices.py",target,str(root)],check=True)
     if windows:
+        # Reserve space for the uninstaller and allocation rounding.
+        size = sum((f.stat().st_size + 4095) // 4096 * 4096
+                   for f in root.rglob("*") if f.is_file()) + 2_000_000
+        if size > 1_500_000_000:
+            raise ValueError(f"Windows installation exceeds 1.5 GB ({size} bytes)")
+        print(f"Windows installation budget including overhead: {size:,} bytes")
+        installer_art(root.parent)
         archive = dist/(stem+"-portable.zip")
         with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED) as z:
             for file in sorted(root.rglob("*")):
@@ -51,7 +59,8 @@ with tempfile.TemporaryDirectory(dir="target") as tmp:
             for file in sorted(root.rglob("*"),reverse=True):
                 op="RMDir" if file.is_dir() else "Delete"
                 print(f'{op} "$INSTDIR\\{file.relative_to(root)}"',file=f)
-        subprocess.run([args.nsis,"/V2",f"/DVERSION={version}",f"/DROOT={root}",
+        subprocess.run([args.nsis,"/V2","/INPUTCHARSET","UTF8",f"/DVERSION={version}",f"/DROOT={root}",
+                        f"/DART={root.parent}",f"/DSIZEKB={size//1024}",f"/DSIZEMB={(size+999999)//1000000}",
                         f"/DOUTPUT={installer}",f"/DREMOVE={uninstall}","packaging/setup.nsi"],check=True)
         outputs.append(installer)
     else:

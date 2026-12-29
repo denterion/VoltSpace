@@ -1998,5 +1998,197 @@
     "doc_en": "Event model. 0,1,2,3 → 0,1,X,Z",
     "source": "VoltSpace · educational design 1",
     "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.shunt",
+    "ru": "Измерительный шунт",
+    "en": "Current shunt",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 0.1,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      0.3,
+      3,
+      1
+    ],
+    "dimensions_mm": [
+      12,
+      4,
+      4
+    ],
+    "material": "alloy / ceramic",
+    "formula": "U = R I",
+    "doc_ru": "При 1 А падение 100 мВ. Сопротивления проводов и контактов не учтены.",
+    "doc_en": "At 1 A the drop is 100 mV. Lead and contact resistance are excluded.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.load",
+    "ru": "Нагрузочный резистор",
+    "en": "Power resistor",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 100,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      30,
+      0.22,
+      5
+    ],
+    "dimensions_mm": [
+      20,
+      6,
+      6
+    ],
+    "material": "wire / ceramic",
+    "formula": "U = R I",
+    "doc_ru": "Нагрузка 100 Ом для проверки источников. Паразитная индуктивность не учтена.",
+    "doc_en": "100 ohm test load for supplies. Winding inductance is omitted.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ceramic",
+    "ru": "Керамический конденсатор",
+    "en": "Ceramic capacitor",
+    "prefix": "C",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 1e-07,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C",
+    "package": "Disc",
+    "limits": [
+      50,
+      0.1,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Неполярный, 100 нФ. Идеальная ёмкость без ESR и зависимости от напряжения.",
+    "doc_en": "Non-polarized 100 nF. Ideal capacitance with no ESR or voltage dependence.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.choke",
+    "ru": "Фильтрующий дроссель",
+    "en": "Filter choke",
+    "prefix": "L",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 0.0022,
+    "unit": "H",
+    "model": "Inductor",
+    "symbol": "L",
+    "package": "Coil",
+    "limits": [
+      24,
+      0.25,
+      0.5
+    ],
+    "dimensions_mm": [
+      10,
+      8,
+      8
+    ],
+    "material": "ferrite / copper",
+    "formula": "U = L dI/dt",
+    "doc_ru": "Идеальная катушка 2,2 мГн. Насыщение и потери не моделируются.",
+    "doc_en": "Ideal 2.2 mH winding. No saturation or winding losses.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.diode-pwl",
+    "ru": "Диод с порогом",
+    "en": "Piecewise diode",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 0.7,
+    "unit": "V",
+    "model": "Diode",
+    "symbol": "D",
+    "package": "Diode",
+    "limits": [
+      20,
+      0.1,
+      0.3
+    ],
+    "dimensions_mm": [
+      5,
+      2,
+      2
+    ],
+    "material": "Si / epoxy",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Учебная пороговая модель. После порога наклон соответствует 10 Ом. Без пробоя и ёмкости перехода.",
+    "doc_en": "Teaching model with 10 ohm incremental resistance above the knee. No breakdown or junction capacitance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.schottky",
+    "ru": "Диод Шоттки",
+    "en": "Schottky diode",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 0.3,
+    "unit": "V",
+    "model": "Diode",
+    "symbol": "D",
+    "package": "Diode",
+    "limits": [
+      20,
+      0.1,
+      0.3
+    ],
+    "dimensions_mm": [
+      5,
+      2,
+      2
+    ],
+    "material": "metal / Si / epoxy",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Учебная пороговая модель. После порога наклон соответствует 10 Ом. Без пробоя и ёмкости перехода.",
+    "doc_en": "Teaching model with 10 ohm incremental resistance above the knee. No breakdown or junction capacitance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
   }
 ]

@@ -31,8 +31,30 @@ fn supply(p: &mut Project, v: f64) -> Id {
     id
 }
 #[test]
+fn teaching_parts_follow_their_dc_models() {
+    for (name, v, expected) in [
+        ("shunt", 0.1, 1.),
+        ("load", 5., 0.05),
+        ("ceramic", 5., 0.),
+        ("schottky", 0.5, 0.02 + 5e-11),
+        ("diode-pwl", 0.5, 5e-11),
+        ("diode-pwl", -1., -1e-10),
+    ] {
+        let mut p = Project::blank("Fixture".into());
+        let a = supply(&mut p, v);
+        let c = instantiate(find(name), "X1".into(), vec![a, p.simulation.ground]);
+        let id = c.id;
+        p.circuit.components.push(c);
+        let s = solve(&p.circuit, p.simulation).unwrap();
+        assert!(
+            (s.branches[&id][0].current - expected).abs() < 1e-12,
+            "{name}"
+        );
+    }
+}
+#[test]
 fn complete_catalog_roundtrip_and_blocking() {
-    assert_eq!(builtins().len(), 59);
+    assert_eq!(builtins().len(), 65);
     let mut scene = Project::blank("All parts".into());
     for (i, spec) in builtins().iter().enumerate() {
         spec.validate().unwrap();
