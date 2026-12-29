@@ -20,7 +20,7 @@ wgpu.workspace = true
 voltspace-components.workspace = true
 miniz_oxide = "=0.8.9"
 resvg = { version = "=0.51.0", default-features = false, features = ["fontdb"] }
-epaint_default_fonts = "=0.36.2"
+epaint_default_fonts = "=0.38.1"
 
 [features]
 frame-profile = []
