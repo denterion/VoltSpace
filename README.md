@@ -1,63 +1,108 @@
-# VoltSpace
+![VoltSpace — Open Source 2D/3D Circuit Simulator. See electricity. Understand physics.](assets/branding/banner.svg)
 
-**An offline circuit workbench for Windows and Linux.** Draw a schematic, inspect the same circuit in 3D and compare the results with an analytical prediction. Built with Rust, Bevy, wgpu and egui. Free software under GPL-3.0-only. No account, telemetry or network service is required to run it.
+**Draw a schematic, wire it in 3D and measure the same circuit offline.**
 
-[Download 0.1.0-alpha.2](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.2) · [Русский](README.ru.md) · [Handbook](book/src/start.md) · [Examples](assets/examples/alpha) · [Contribute](CONTRIBUTING.md)
+**[Download](#download)** · [Documentation](book/src/SUMMARY.md) · [Getting Started](#getting-started) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Русский](README.ru.md)
 
-![A simulated RLC step response with the capacitor voltage plotted over four milliseconds](docs/ui/alpha-rlc.png)
+[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.2)
+[![Build status](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml)
+[![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-151D29)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-2024-151D29)](Cargo.toml)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-151D29)](RELEASE_NOTES.md)
+[![Linux experimental](https://img.shields.io/badge/Linux-experimental-151D29)](RELEASE_NOTES.md)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-23718A)](CONTRIBUTING.md)
 
-## Install the alpha
+![Wired LED circuit in the 3D editor with branch currents, component properties and a measurement trace](docs/ui/studio-flow.png)
 
-[Download Windows setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/VoltSpace-0.1.0-alpha.2-windows-x64-setup.exe) · [Linux packages from Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1)
+## Why VoltSpace?
 
-Alpha 2 for Windows includes an optional first-run experiment, 65 parts, a DC filter and multi-word search. Try `ceramic 100nF`. Setup works offline.
+Engineering knowledge should be accessible to everyone. A student can follow a wire from the schematic to the bench, an instructor can share the experiment and an engineer can check the solver against a hand calculation. The models and lessons are open so you can inspect the assumptions and adapt the experiment for your classroom.
 
-Use the [release assets](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.2). Check the downloaded filename and SHA-256 against the release checksums with `Get-FileHash <file>` in PowerShell or `sha256sum <file>` on Linux. Keep a backup of important work.
+## Features
 
-- **Windows x64** · Extract the portable ZIP to a writable folder and run `VoltSpace.exe`, or run the unsigned per-user setup program in a new directory. No administrator access is required.
-- **Linux x86-64** · Extract the tarball with `tar -xzf VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz`, enter the extracted directory and run `./voltspace`. Use a recent distribution with X11 or XWayland, libxkbcommon-x11 and a working Vulkan driver. See [platform status](RELEASE_NOTES.md).
-- **Linux AppImage** · Run `chmod +x VoltSpace-0.1.0-alpha.1-linux-x64.AppImage`, then `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage`. Without FUSE use `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage --appimage-extract` followed by `./squashfs-root/AppRun`. This launcher writes projects and settings under `$XDG_DATA_HOME/voltspace`, defaulting to `~/.local/share/voltspace`. For permanent access to the manual and examples use the extracted directory.
-- **Offline help** · Open `manual/index.html` in the extracted or installed directory. The working directory holds projects, preferences and recovery snapshots. Save your work before moving or upgrading the application.
+**Verified** covers the specific cases in the [test matrix](VERIFICATION.md). **Experimental** tools have [model limits](LIMITATIONS.md). **Planned** work appears below.
 
-## Your first measurement
-
-Click **EN** to switch languages. Open the divider and select R2. With a 9 V supply, R1 = 1 kΩ and R2 = 2 kΩ, OUT should read 6 V. Set R2 to 1 kΩ, apply and run DC again. Both resistors now drop 4.5 V. Use Undo to restore the previous circuit.
-
-For the waveform above choose **Lab → RLC**. For your own project use **Simulation → Circuit analysis**. Drag any of the [eight sample projects](assets/examples/alpha) onto the window and follow the [experiment guide](book/src/labs.md). Press F1 for shortcuts.
-
-## What you can try
-
-| Area | Available in this alpha |
+| Tool | In this alpha |
 | --- | --- |
-| Editing | Linked schematic and 3D views with independent placement, wire routing, undo and redo |
-| Electrical analysis | Native f64 modified nodal analysis, DC operating point, DC and parameter sweeps, small-signal AC and transient analysis |
-| Experiments | Virtual instruments, four-state digital logic, breadboards, two-layer PCB experiments, thermal and field demonstrations |
-| Teaching | 20 Russian-language laboratory exercises with variants and measurement reports |
-| Exchange | Versioned .voltspace containers, a documented SPICE subset, CSV and schematic SVG/PNG |
+| [2D schematic editor](docs/SCHEMATIC.md) | Verified · Route wires and distinguish crossings from junctions. |
+| [Interactive 3D workspace](docs/3D.md) | Verified · Move and rotate parts without disturbing the sheet layout. |
+| [Electrical simulation](docs/ANALYSIS.md) | Verified · DC node voltages, small-signal AC and transient response. |
+| [Virtual instruments](docs/INSTRUMENTS.md) | Verified · Measure voltage and see how meter loading changes it. |
+| [Physical visualization](docs/VISUALIZATION.md) | Experimental · Explore current paths, heating and electromagnetic field sections. |
+| [Educational labs](docs/LABORATORY.md) | Verified · 20 Russian-language exercises with three variants each. |
+| [Open project format](docs/VOLTSPACE.md) | Verified · Save and reopen versioned `.voltspace` files. |
+| [Offline first](book/src/start.md) | Run locally with bundled examples and help. No account required. |
 
-![VoltSpace 3D laboratory with a wired LED circuit](docs/ui/studio-led.png)
+Some parts have geometry only. SPICE and KiCad exchange cover subsets. Check results independently before making engineering decisions.
 
-## Build from source
+## Gallery
 
-Install [Rust](https://rustup.rs/) with Cargo. The project is tested with Rust 1.101.0. On Windows use MinGW-w64 with the GNU toolchain or Visual Studio C++ Build Tools and a Windows SDK with MSVC. On Ubuntu install the X11 development packages first.
+| Schematic and layout | RLC step response |
+| --- | --- |
+| ![Voltage divider in linked 2D and 3D views](docs/ui/split.png) | ![Damped oscillation of capacitor voltage](docs/ui/alpha-rlc.png) |
+| **Oscilloscope** | **Thermal experiment** |
+| ![Four traces on the virtual oscilloscope](docs/ui/bench.png) | ![Resistor temperatures on the board and a heating curve](docs/ui/thermal.png) |
 
-```sh
-sudo apt-get install g++ pkg-config libx11-dev libxkbcommon-dev libxkbcommon-x11-0 libudev-dev
-```
+[More captures](docs/ui) · [Руководство на русском](docs/GUIDE.ru.md) · [Interface design](DESIGN.md)
+
+## Download
+
+**[VoltSpace Windows 0.1.0-alpha.2](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.2)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/SHA256SUMS) · [Installation and platform checks](RELEASE_NOTES.md)
+
+- **Windows x64 · 0.1.0-alpha.2** · [Portable ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/VoltSpace-0.1.0-alpha.2-windows-x64-portable.zip) / [Setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.2/VoltSpace-0.1.0-alpha.2-windows-x64-setup.exe). Vulkan or DirectX 12. Unsigned. Extract to a writable folder and run `VoltSpace.exe`, or install into an empty directory.
+- **Linux x86-64 · 0.1.0-alpha.1 (experimental)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/SHA256SUMS) · [tar.gz](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz) / [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage). glibc ≥ 2.35, X11/XWayland, libxkbcommon-x11, Vulkan. Run `./voltspace` after extraction. Physical GPUs and direct FUSE mounting remain untested on Linux.
+
+Compare the file digest with SHA256SUMS using PowerShell’s `Get-FileHash` or Linux’s `sha256sum`. Save copies of bundled examples outside the install folder before uninstalling. Offline help lives in `manual/index.html`.
+
+## Getting Started
+
+**First measurement.** In Windows Alpha 2, use **Help → First experiment** to replay the tutorial. In the editor, choose EN and open the voltage divider. With 9 V across 1 kΩ and 2 kΩ, expect 6 V at OUT. Change R2 to 1 kΩ, apply and rerun DC. Did OUT fall to 4.5 V? Try the [eight examples](assets/examples/alpha) with the [experiment guide](book/src/labs.md).
+
+**From source.** Install [Rust and system dependencies](CONTRIBUTING.md#setup) first.
 
 ```sh
 git clone https://github.com/denterion/VoltSpace.git
 cd VoltSpace
-git checkout v0.1.0-alpha.2
-cargo run --release --locked -p voltspace-app
+cargo run --locked -p voltspace-app
 ```
 
-Building initially needs access to the locked crates. With the dependencies cached, add `--offline`. To compare with ngspice set `VOLTSPACE_NGSPICE` to an absolute path to a trusted console binary before running Cargo. External comparisons otherwise appear as ignored tests.
+## Architecture
 
-## Scope and next steps
+The Rust editor uses egui for controls and Bevy with wgpu for rendering. Both views share one project. The native f64 solver uses modified nodal analysis and runs without a window. Arrows show selected crate dependencies.
 
-The catalog includes visual models without electrical solvers. Check the [verification matrix](VERIFICATION.md) and [limitations](LIMITATIONS.md) before relying on results. SPICE and KiCad support are partial. Thermal limits are illustrative unless independently characterized. PCB output has no manufacturing qualification. Use independent checks for engineering decisions.
+```mermaid
+flowchart TD
+    app --> editor
+    editor --> render["render · 2D / 3D"]
+    editor --> api
+    api --> project
+    editor --> solver
+    project --> circuit
+    solver --> circuit
+```
 
-Next priorities include numerical conditioning, switching transients, keyboard accessibility and native Linux testing. See the [roadmap](ROADMAP.md), [known issues](KNOWN_ISSUES.md), [benchmarks](PERFORMANCE.md) and [changelog](CHANGELOG.md). Contributions in English and Russian are welcome.
+[Developer guide](book/src/develop.md) · [Crate map](ARCHITECTURE.md) · [Benchmarks](PERFORMANCE.md)
 
-[Code license](LICENSE) · [Third-party notices and teaching materials](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Community guidelines](CODE_OF_CONDUCT.md)
+## Roadmap
+
+**Alpha 2 for Windows** adds an offline installer, a guided divider experiment and six parts. **Planned next** are clean Windows VM and scaling checks and a Linux package with the updated catalog. Longer term, the project aims to validate more device models and thermal profiles against measurements.
+
+[Roadmap](ROADMAP.md) · [Known issues](KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
+
+## Help Build VoltSpace
+
+We welcome Rust developers, electrical engineers, numerical methods researchers, 3D artists, technical writers, educators, translators and testers. A clearer lesson or a reproducible measurement is a valuable first contribution.
+
+[Contributing](CONTRIBUTING.md) · [Community](docs/COMMUNITY.md) · [Issues](https://github.com/denterion/VoltSpace/issues) · [Pull requests](https://github.com/denterion/VoltSpace/pulls) · [Good first issues](https://github.com/denterion/VoltSpace/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Task ideas](docs/COMMUNITY_TASKS.md) · [Handbook](book/src/SUMMARY.md)
+
+## License
+
+Code and original graphics — [GPL-3.0-only](LICENSE). VoltSpace Laboratory — [CC BY 4.0](THIRD_PARTY_NOTICES.md). [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+
+---
+
+> Engineering software should be accessible.
+>
+> Knowledge should be shared.
+>
+> Anyone should be able to learn, build, and contribute.

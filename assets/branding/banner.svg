@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="348" viewBox="0 0 1280 348">
+  <title>VoltSpace — Open Source 2D/3D Circuit Simulator</title>
+  <rect width="1280" height="348" fill="#0B1018"/>
+  <g transform="translate(44 30)"><rect width="540" height="152" rx="32" fill="#0B1018"/>
+  <g transform="translate(12 12)"><rect width="128" height="128" rx="30" fill="#151D29"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M19 39 64 15 109 39V89L64 113 19 89Z M19 39 64 63 109 39M64 63V113" stroke="#4285F4" stroke-width="6"/>
+    <path d="M34 58 51 86 76 41 94 69" stroke="#59C7E8" stroke-width="9"/>
+    <path d="M34 58h0M94 69h0" stroke="#F4F7FA" stroke-width="14"/>
+  </g></g>
+  <text x="161" y="101" font-family="Arial, Helvetica, sans-serif" font-size="75" letter-spacing="-3" font-weight="700" fill="#F4F7FA">VoltSpace</text></g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="60" y="236" fill="#F4F7FA" font-size="40">Open Source 2D/3D Circuit Simulator</text>
+    <text x="60" y="292" fill="#59C7E8" font-size="32">See electricity. Understand physics.</text>
+  </g>
+  <defs>
+    <pattern id="grid" width="48" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 12 24 0 48 12 24 24Z" fill="none" stroke="#98A5B5" opacity=".14"/>
+    </pattern>
+  </defs>
+  <path fill="url(#grid)" d="M792 0H1280V348H792z"/>
+  <g fill="none" stroke-linejoin="round">
+    <path d="M824 188 1016 92 1208 188 1016 284Z" stroke="#4285F4" stroke-width="3"/>
+    <path d="M824 140v48m192-144v48m192 48v48m-192 48v48" stroke="#98A5B5" stroke-dasharray="5 6" stroke-width="2"/>
+    <path d="M824 140 1016 44 1208 140 1016 236Z" stroke="#59C7E8" stroke-width="6"/>
+    <g fill="#151D29" stroke="#F4F7FA" stroke-width="4">
+      <rect x="-46" y="-14" width="92" height="28" transform="translate(1112 92) rotate(26.565)"/>
+      <rect x="-46" y="-14" width="92" height="28" transform="translate(1112 188) rotate(-26.565)"/>
+      <circle cx="920" cy="92" r="30"/>
+      <path d="M904 96h12m7-9h14m-7-7v14"/>
+      <circle cx="1016" cy="44" r="8"/><circle cx="1016" cy="236" r="8"/>
+    </g>
+    <circle cx="1208" cy="140" r="10" stroke="#59C7E8" stroke-width="5" fill="#0B1018"/>
+  </g>
+  <g font-family="monospace" font-size="20" fill="#F4F7FA">
+    <text x="854" y="50">9 V</text><text x="1136" y="67">1 kΩ</text>
+    <text x="1136" y="233">2 kΩ</text><text x="1190" y="105" fill="#59C7E8">6 V</text>
+  </g>
+</svg>

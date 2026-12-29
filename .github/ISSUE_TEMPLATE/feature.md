@@ -1,5 +1,6 @@
 ---
 name: Feature request · Предложение
+labels: enhancement
 about: Propose a teaching, engineering or accessibility improvement
 title: "[Feature] "
 ---

@@ -10,6 +10,17 @@ env:
   CARGO_BUILD_JOBS: 3
   CARGO_TERM_COLOR: always
 jobs:
+  documentation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Markdown formatting and repository links
+        run: |
+          python3 -m venv "$RUNNER_TEMP/docs"
+          "$RUNNER_TEMP/docs/bin/python" -m pip install --only-binary=:all: --require-hashes -r .github/docs-requirements.txt
+          "$RUNNER_TEMP/docs/bin/python" .github/check_docs.py
   audit:
     runs-on: ubuntu-24.04
     steps:
