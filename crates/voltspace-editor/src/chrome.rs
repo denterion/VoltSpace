@@ -792,10 +792,7 @@ impl Editor {
                             keep = false;
                         }
                         if ui.button(t.discard_action).clicked() {
-                            for d in &mut self.tabs {
-                                d.clear_recovery()
-                            }
-                            self.exit_ready = true;
+                            self.finish_exit();
                             keep = false;
                         }
                     });

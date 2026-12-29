@@ -200,6 +200,17 @@ impl Editor {
                 ScrollArea::vertical()
                     .max_height((ui.available_height() - 62.).max(60.))
                     .show(ui, |ui| {
+                        let count = self.previous_count();
+                        if page.initial && count > 0 {
+                            let label = tr("Открыть прошлые вкладки", "Reopen previous tabs");
+                            let hint = tr(
+                                "Открыть сохранённые версии. Несохранённые изменения ищите в меню восстановления.",
+                                "Open saved versions. Check Recovery for unsaved changes.",
+                            );
+                            if ui.button(format!("{label} ({count})")).on_hover_text(hint).clicked() {
+                                self.reopen_tabs(Path::new("."));
+                            }
+                        }
                         if !self.files.recoveries.is_empty() {
                             ui.menu_button(
                                 RichText::new(tr("Восстановление", "Recovery")).color(p.copper),

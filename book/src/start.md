@@ -13,6 +13,8 @@ On first start, follow **First experiment**. The highlighted resistor is R2. Cli
 
 ## Recover a session
 
+In builds after Alpha 3, choose **Reopen previous tabs** on the welcome screen to open up to ten local projects from the last normal exit. Start in the same working directory. VoltSpace restores the saved files in tab order and selects the previously active file when available. It skips missing or damaged files and lists their names. Save imported copies locally to include them.
+
 Use File → Recovery in the original working directory. Save a recovered tab under a new name. A .bak may hold the previous valid document. Keep backups before upgrading. An opened archive starts stopped. For fresh measurements run the calculation again.
 
 See [eight experiments](labs.md) for time and frequency examples.

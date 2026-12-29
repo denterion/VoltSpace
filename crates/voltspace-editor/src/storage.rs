@@ -11,6 +11,7 @@ use voltspace_labs::school::Workbook;
 use voltspace_physics::thermal::Profile;
 use voltspace_project::archive::{self, Bundle};
 const INDEX: &str = "voltspace-recent.json";
+const SESSION: &str = "voltspace-tabs.json";
 const AUTO: &str = ".voltspace-recovery-";
 const INVALID: Error = Error::Invalid("project resources");
 type Pack = Bundle<Workspace, Records>;
@@ -143,6 +144,7 @@ pub(super) struct State {
     recovery: PathBuf,
     pub inspector: bool,
     restored: bool,
+    local: bool,
 }
 impl Default for State {
     fn default() -> Self {
@@ -153,6 +155,7 @@ impl Default for State {
             recovery: format!("{AUTO}{}.voltspace", Object::new_v4()).into(),
             inspector: false,
             restored: false,
+            local: false,
         }
     }
 }
@@ -307,6 +310,7 @@ impl Document {
         self.storage.records = pack.results;
         self.storage.reference_changed = false;
         self.storage.restored = false;
+        self.storage.local = true;
         self.baseline();
         if let Some(pr) = &mut self.practice {
             pr.mark_saved()?
@@ -450,7 +454,71 @@ pub(super) fn valid_name(name: &str) -> bool {
             .chars()
             .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))
 }
+const TAB_LIMIT: usize = 10;
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TabList {
+    names: Vec<String>,
+    active: Option<String>,
+}
+
+fn same_file(a: &str, b: &str) -> bool {
+    if cfg!(windows) {
+        a.to_lowercase() == b.to_lowercase()
+    } else {
+        a == b
+    }
+}
+
+impl TabList {
+    fn read(path: &Path) -> VsResult<Self> {
+        if !path.try_exists()? {
+            return Ok(Self::default());
+        }
+        if !path.symlink_metadata()?.is_file() {
+            return Err(INVALID);
+        }
+        let list: Self =
+            serde_json::from_str(&bounded(path, 4096)?).map_err(|e| Error::Json(e.to_string()))?;
+        if list.names.len() > TAB_LIMIT
+            || list.names.iter().enumerate().any(|(i, name)| {
+                !valid_name(name) || list.names[..i].iter().any(|prev| same_file(prev, name))
+            })
+            || list
+                .active
+                .as_ref()
+                .is_some_and(|name| !list.names.contains(name))
+        {
+            return Err(INVALID);
+        }
+        Ok(list)
+    }
+
+    fn capture(tabs: &[Document], active: usize) -> Self {
+        let mut names = Vec::<String>::new();
+        let current = &tabs[active];
+        let selected = current.storage.local.then_some(&current.file);
+        for d in tabs.iter().filter(|d| d.storage.local) {
+            if names.iter().any(|name| same_file(name, &d.file)) {
+                continue;
+            }
+            if names.len() == TAB_LIMIT {
+                if !selected.is_some_and(|s| same_file(s, &d.file)) {
+                    continue;
+                }
+                names.pop();
+            }
+            names.push(d.file.clone());
+        }
+        let active = selected.and_then(|s| names.iter().find(|n| same_file(n, s)).cloned());
+        Self { names, active }
+    }
+}
+
 pub(super) struct Files {
+    previous: TabList,
+    track_tabs: bool,
     pub recent: Vec<String>,
     pub recoveries: Vec<(String, String)>,
     last: Instant,
@@ -458,6 +526,8 @@ pub(super) struct Files {
 impl Default for Files {
     fn default() -> Self {
         Self {
+            previous: TabList::default(),
+            track_tabs: false,
             recent: vec![],
             recoveries: vec![],
             last: Instant::now(),
@@ -496,6 +566,10 @@ impl Editor {
             self.doc_mut()
                 .note("Файл → Восстановление / File → Recovery");
         }
+        match TabList::read(Path::new(SESSION)) {
+            Ok(list) => self.files.previous = list,
+            Err(e) => self.doc_mut().report(e),
+        }
         if Path::new(INDEX).try_exists()? {
             let names: Vec<String> = serde_json::from_str(&bounded(Path::new(INDEX), 4096)?)
                 .map_err(|e| Error::Json(e.to_string()))?;
@@ -506,7 +580,59 @@ impl Editor {
         }
         Ok(())
     }
+    fn save_tabs(&self, path: &Path) -> VsResult<()> {
+        // Leaving the welcome screen without working on a file preserves the previous list.
+        if !self.files.track_tabs {
+            return Ok(());
+        }
+        let list = TabList::capture(&self.tabs, self.active);
+        let bytes = serde_json::to_vec(&list).map_err(|e| Error::Json(e.to_string()))?;
+        write_atomic(path, &bytes)
+    }
+    pub(super) fn finish_exit(&mut self) {
+        if let Err(e) = self.save_tabs(Path::new(SESSION)) {
+            self.doc_mut().report(e);
+        }
+        for d in &mut self.tabs {
+            d.clear_recovery();
+        }
+        self.exit_ready = true;
+    }
+    pub(super) fn previous_count(&self) -> usize {
+        self.files.previous.names.len()
+    }
+    pub(super) fn reopen_tabs(&mut self, dir: &Path) {
+        let mut selected = None;
+        let mut errors = Vec::new();
+        let mut first = None;
+        for name in &self.files.previous.names {
+            let path = dir.join(format!("{name}.voltspace"));
+            let index = match self.read_pack(&path, name.clone(), false) {
+                Ok(d) => {
+                    self.tabs.push(d);
+                    self.tabs.len() - 1
+                }
+                Err(e) => {
+                    errors.push(format!("{name}.voltspace · {e}"));
+                    continue;
+                }
+            };
+            first.get_or_insert(index);
+            if Some(name) == self.files.previous.active.as_ref() {
+                selected = Some(index);
+            }
+        }
+        if let Some(i) = selected.or(first) {
+            self.active = i;
+            self.files.track_tabs = true;
+        }
+        if !errors.is_empty() {
+            self.doc_mut().report(errors.join("\n"));
+        }
+    }
     pub(super) fn remember(&mut self) {
+        self.files.track_tabs = true;
+
         let name = self.filename.clone();
         self.files.recent.retain(|n| n != &name);
         self.files.recent.insert(0, name);
@@ -555,12 +681,16 @@ impl Editor {
             }
         }
     }
+    fn read_pack(&self, path: &Path, name: String, restore: bool) -> VsResult<Document> {
+        let mut d = Document::unpack(Pack::load(path)?, name, self.t())?;
+        d.library = self.doc().library.clone();
+        d.storage.restored = restore;
+        d.storage.local = !restore;
+        Ok(d)
+    }
     pub(super) fn load_pack(&mut self, path: &Path, restore: bool) {
-        let name = self.filename.clone();
-        match Pack::load(path).and_then(|p| Document::unpack(p, name, self.t())) {
-            Ok(mut d) => {
-                d.library = self.doc().library.clone();
-                d.storage.restored = restore;
+        match self.read_pack(path, self.filename.clone(), restore) {
+            Ok(d) => {
                 self.tabs.push(d);
                 self.active = self.tabs.len() - 1;
                 if !restore {
@@ -653,6 +783,96 @@ mod tests {
     }
     fn temporary() -> PathBuf {
         std::env::temp_dir().join(format!("vs-test-{}.voltspace", Object::new_v4()))
+    }
+    #[test]
+    fn previous_tabs_roundtrip_and_partial_recovery() {
+        let dir = temporary();
+        fs::create_dir(&dir).unwrap();
+        let index = dir.join(SESSION);
+        let mut old = editor();
+        for name in ["first", "missing", "broken", "last"] {
+            old.create(true);
+            let d = old.doc_mut();
+            d.file = name.into();
+            d.save_pack(&dir.join(format!("{name}.voltspace"))).unwrap();
+        }
+        old.files.track_tabs = true;
+        old.create(false);
+        old.active = 4;
+        old.save_tabs(&index).unwrap();
+        let mut fresh = editor();
+        fresh.save_tabs(&index).unwrap();
+        fresh.files.previous = TabList::read(&index).unwrap();
+        assert_eq!(fresh.previous_count(), 4);
+        fs::remove_file(dir.join("missing.voltspace")).unwrap();
+        fs::write(dir.join("broken.voltspace"), b"broken").unwrap();
+        fresh.start_page(true).unwrap();
+        fresh.reopen_tabs(&dir);
+        fresh.leave_start();
+        assert_eq!(
+            fresh
+                .tabs
+                .iter()
+                .map(|d| d.file.as_str())
+                .collect::<Vec<_>>(),
+            ["first", "last"]
+        );
+        assert_eq!(fresh.doc().file, "last");
+        assert!(
+            fresh
+                .tabs
+                .iter()
+                .all(|d| !d.dirty() && d.mode == Mode::Stop)
+        );
+        let error = fresh.doc().error.as_ref().unwrap();
+        assert!(error.contains("missing.voltspace") && error.contains("broken.voltspace"));
+        let mut fallback = editor();
+        fallback.files.previous = TabList::read(&index).unwrap();
+        fallback.files.previous.active = Some("missing".into());
+        fallback.reopen_tabs(&dir);
+        assert_eq!(fallback.doc().file, "first");
+        fresh.close(0, false);
+        fresh.save_tabs(&index).unwrap();
+        assert_eq!(TabList::read(&index).unwrap().names, ["last"]);
+        for name in [
+            "first.voltspace",
+            "broken.voltspace",
+            "last.voltspace",
+            SESSION,
+        ] {
+            fs::remove_file(dir.join(name)).unwrap();
+        }
+        fs::remove_dir(dir).unwrap();
+    }
+    #[test]
+    fn previous_tabs_reject_invalid_entries() {
+        let index = temporary();
+        for data in [
+            r#"{"names":["../outside"]}"#,
+            r#"{"names":["CON"]}"#,
+            r#"{"names":["a","a"]}"#,
+            r#"{"names":["a"],"active":"b"}"#,
+            r#"{"names":["a","b","c","d","e","f","g","h","i","j","k"]}"#,
+        ] {
+            fs::write(&index, data).unwrap();
+            assert!(TabList::read(&index).is_err());
+        }
+        fs::write(&index, " ".repeat(4097)).unwrap();
+        assert!(TabList::read(&index).is_err());
+        fs::remove_file(index).unwrap();
+    }
+    #[test]
+    fn previous_tabs_keep_active_file_at_limit() {
+        let mut e = editor();
+        for i in 0..12 {
+            e.create(false);
+            e.doc_mut().file = format!("file-{i}");
+            e.doc_mut().storage.local = true;
+        }
+        let list = TabList::capture(&e.tabs, e.active);
+        assert_eq!(list.names.len(), 10);
+        assert_eq!(list.names.last(), list.active.as_ref());
+        assert_eq!(list.active.as_deref(), Some("file-11"));
     }
     #[test]
     fn storage_archive_session_and_recovery() {

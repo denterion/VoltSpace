@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.4 · Workspace and wire spacing
+
+- Reopen up to ten local projects from the welcome screen, retaining tab order and the active file. Missing or invalid projects are reported individually.
+- Avoid neighboring node labels and prefer a one-grid gap between parallel wire runs. Right-angle crossings remain electrically independent.
+- Added six regression tests covering routing, isolation, partial tab recovery, selection and index validation.
+
 ## 0.1.0-alpha.3 · Wire routing and measurements
 
 - Added orthogonal routing around symbols, preview on hover and rerouting with undo. Manual bends are preserved when connecting leads.

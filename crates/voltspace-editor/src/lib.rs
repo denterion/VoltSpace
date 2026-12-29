@@ -349,10 +349,7 @@ impl Editor {
         if self.tabs.iter().any(Document::dirty) {
             self.dialog = Some(Dialog::Exit);
         } else {
-            for d in &mut self.tabs {
-                d.clear_recovery()
-            }
-            self.exit_ready = true;
+            self.finish_exit();
         }
     }
     pub fn exit_ready(&self) -> bool {

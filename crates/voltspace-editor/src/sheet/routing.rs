@@ -1,8 +1,14 @@
 //! One-shot orthogonal routing in sheet units. Never creates electrical nodes.
 use super::*;
 use std::{cmp::Reverse, collections::BinaryHeap};
+use voltspace_render::diagram::{node_label_bounds, node_labels, wire_path};
 
-pub(super) fn plan(p: &Project, sheet: &Sheet, nodes: [Object; 2]) -> Option<Vec<Point>> {
+pub(super) fn plan(
+    p: &Project,
+    sheet: &Sheet,
+    nodes: [Object; 2],
+    skip: Option<Object>,
+) -> Option<Vec<Point>> {
     let positions = sheet.positions(&p.circuit);
     let a = Pos2::from(*positions.get(&nodes[0])?);
     let b = Pos2::from(*positions.get(&nodes[1])?);
@@ -34,28 +40,68 @@ pub(super) fn plan(p: &Project, sheet: &Sheet, nodes: [Object; 2]) -> Option<Vec
     }
     // Text is a soft obstacle. Never lose a valid body detour to dense labels.
     let hard = obstacles.len();
+    let mut add_label = |label: Rect| {
+        let rect = label.expand(0.35);
+        if area.intersects(rect) && !rect.contains(a) && !rect.contains(b) {
+            obstacles.push(rect);
+        }
+    };
     for part in &p.circuit.components {
-        let pose = sheet.parts[&part.id];
-        for label in voltspace_render::diagram::caption_bounds(part, pose) {
-            let rect = label.expand(0.35);
-            if area.intersects(rect) && !rect.contains(a) && !rect.contains(b) {
-                obstacles.push(rect);
+        for label in voltspace_render::diagram::caption_bounds(part, sheet.parts[&part.id]) {
+            add_label(label);
+        }
+    }
+    let label_position = node_labels(p, sheet);
+    for n in &p.circuit.nodes {
+        if !nodes.contains(&n.id)
+            && let Some(at) = label_position(n, positions[&n.id].into())
+        {
+            add_label(node_label_bounds(at, &n.name));
+        }
+    }
+    let mut tracks = Vec::new();
+    for w in &p.circuit.wires {
+        if Some(w.id) == skip || sheet.buses.contains_key(&w.id) {
+            continue;
+        }
+        let [start, end] = w.nodes.map(|n| positions[&n].into());
+        for pair in wire_path(sheet, w.id, start, end).windows(2) {
+            let line = Rect::from_two_pos(pair[0], pair[1]);
+            if area.intersects(line) {
+                tracks.push(line);
             }
         }
     }
-    if obstacles.len() > hard
-        && let Some(path) = search(a, b, &obstacles)
+    // Prefer separate lanes, but preserve the old body-only fallback.
+    let route = |lines: &[Rect]| {
+        if obstacles.len() > hard
+            && let Some(path) = search(a, b, &obstacles, lines)
+        {
+            return Some(path);
+        }
+        search(a, b, &obstacles[..hard], lines)
+    };
+    if !tracks.is_empty()
+        && let Some(path) = route(&tracks)
     {
         return Some(path);
     }
-    search(a, b, &obstacles[..hard])
+    route(&[])
 }
 
-fn search(a: Pos2, b: Pos2, obstacles: &[Rect]) -> Option<Vec<Point>> {
+// Only positive parallel overlap reserves a lane.
+fn overlaps(edge: Rect, line: Rect) -> bool {
+    let dir = usize::from(edge.width() == 0.);
+    let side = 1 - dir;
+    line.min[side] == line.max[side]
+        && (line.min[side] - edge.min[side]).abs() < 1.
+        && line.max[dir].min(edge.max[dir]) > line.min[dir].max(edge.min[dir])
+}
+
+fn search(a: Pos2, b: Pos2, obstacles: &[Rect], tracks: &[Rect]) -> Option<Vec<Point>> {
     let clear = |p, q| {
-        !obstacles
-            .iter()
-            .any(|r| r.intersects(Rect::from_two_pos(p, q)))
+        let edge = Rect::from_two_pos(p, q);
+        !obstacles.iter().any(|r| r.intersects(edge)) && !tracks.iter().any(|&r| overlaps(edge, r))
     };
     if a == b {
         return None;
@@ -69,7 +115,7 @@ fn search(a: Pos2, b: Pos2, obstacles: &[Rect]) -> Option<Vec<Point>> {
         return Some(vec![alternate.into()]);
     }
     // Bound interactive work even for a very dense or imported drawing.
-    if obstacles.len() > 128 {
+    if obstacles.len() + tracks.len() > 128 {
         return None;
     }
     let axis = |k: usize| {
@@ -78,6 +124,9 @@ fn search(a: Pos2, b: Pos2, obstacles: &[Rect]) -> Option<Vec<Point>> {
         let mut lines = vec![a[k], b[k]];
         for r in obstacles {
             lines.extend([(r.min[k] - 0.25).floor(), (r.max[k] + 0.25).ceil()]);
+        }
+        for r in tracks {
+            lines.extend([(r.min[k] - 1.).floor(), (r.max[k] + 1.).ceil()]);
         }
         lines.retain(|v| *v >= min && *v <= max);
         lines.sort_by(f32::total_cmp);
@@ -158,10 +207,24 @@ fn routing_handles_fractional_pins_and_blocked_ends() {
     let a = pos2(-8., 1.5);
     let b = pos2(8., 1.5);
     let block = Rect::from_center_size(Pos2::ZERO, vec2(4., 6.));
-    let bends = search(a, b, &[block]).unwrap();
+    let bends = search(a, b, &[block], &[]).unwrap();
     assert_eq!(bends.len(), 2);
-    assert_eq!(bends, search(a, b, &[block]).unwrap());
-    assert_eq!(search(a, pos2(8., 9.), &[block]), Some(vec![[-8., 9.]]));
-    assert_eq!(search(a, b, &[]), Some(vec![]));
-    assert!(search(a, Pos2::ZERO, &[block]).is_none());
+    assert_eq!(bends, search(a, b, &[block], &[]).unwrap());
+    assert_eq!(
+        search(a, pos2(8., 9.), &[block], &[]),
+        Some(vec![[-8., 9.]])
+    );
+    assert_eq!(search(a, b, &[], &[]), Some(vec![]));
+    assert!(search(a, Pos2::ZERO, &[block], &[]).is_none());
+}
+
+#[test]
+fn routing_reserves_only_parallel_spans() {
+    let line = Rect::from_two_pos(pos2(2.5, 4.), pos2(2.5, -4.));
+    let blocked = |a, b| overlaps(Rect::from_two_pos(a, b), line);
+    assert!(blocked(pos2(3., -6.), pos2(3., -3.)));
+    assert!(!blocked(pos2(3.5, -6.), pos2(3.5, -3.)));
+    assert!(!blocked(pos2(2.5, 4.), pos2(2.5, 8.)));
+    assert!(!blocked(pos2(-5., 0.), pos2(5., 0.)));
+    assert!(!blocked(pos2(2.5, 0.), pos2(2.5, 0.)));
 }

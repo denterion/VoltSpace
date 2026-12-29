@@ -1,8 +1,8 @@
 //! A single set of diagram primitives for the canvas and both file formats.
 use super::schematic::quantity;
 use bevy_egui::egui::*;
-use std::collections::BTreeMap;
-use voltspace_circuit::{Component, ComponentDefinition::*};
+use std::collections::{BTreeMap, BTreeSet};
+use voltspace_circuit::{Component, ComponentDefinition::*, ElectricalNode};
 use voltspace_core::{Id as Object, SimulationResult};
 use voltspace_project::{
     Project,
@@ -91,6 +91,55 @@ pub fn orthogonal(points: impl IntoIterator<Item = Pos2>) -> Vec<Pos2> {
     }
     result
 }
+/// Expand implicit elbows exactly as on the sheet. Buses use separate lanes.
+pub fn wire_path(s: &Sheet, id: Object, a: Pos2, b: Pos2) -> Vec<Pos2> {
+    let bends = s
+        .routes
+        .get(&id)
+        .into_iter()
+        .flatten()
+        .copied()
+        .map(Pos2::from);
+    orthogonal(std::iter::once(a).chain(bends).chain([b]))
+}
+
+pub fn node_label_bounds(at: Pos2, name: &str) -> Rect {
+    text_bounds(at, name, LABEL_HEIGHT)
+}
+
+/// Resolve shared pins using the first owning component in circuit order.
+pub fn node_labels<'a>(
+    project: &'a Project,
+    s: &'a Sheet,
+) -> impl Fn(&ElectricalNode, Pos2) -> Option<Pos2> + 'a {
+    let pins: BTreeSet<_> = project.layout.pins.iter().copied().collect();
+    let mut vertical = BTreeMap::new();
+    for part in &project.circuit.components {
+        let rotated = s.parts[&part.id].turn % 2 == 1;
+        for id in part.all_nodes() {
+            vertical.entry(id).or_insert(rotated);
+        }
+    }
+    move |n, at| {
+        let id = n.id;
+        let offset = if id == project.simulation.ground {
+            vec2(0., 3.1)
+        } else if pins.contains(&id)
+            && !s.anchors.contains_key(&id)
+            && n.name
+                .strip_prefix('N')
+                .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        {
+            return None;
+        } else if vertical.get(&id) == Some(&true) {
+            vec2(if at.x < 0. { -3. } else { 3. }, 0.3)
+        } else {
+            vec2(0., -1.25)
+        };
+        Some(at + offset)
+    }
+}
+
 pub fn closest(path: &[Pos2], p: Pos2) -> Option<(usize, Pos2)> {
     path.windows(2)
         .enumerate()
@@ -170,17 +219,7 @@ impl Diagram {
                     Ink::Bus,
                 )
             } else {
-                let bends = s
-                    .routes
-                    .get(&w.id)
-                    .into_iter()
-                    .flatten()
-                    .copied()
-                    .map(Pos2::from);
-                (
-                    orthogonal(std::iter::once(a).chain(bends).chain([b])),
-                    Ink::Wire,
-                )
+                (wire_path(s, w.id, a, b), Ink::Wire)
             };
             d.add(w.id, Ink::Background, Mark::Stroke(path.clone(), 0.55));
             d.add(w.id, ink, Mark::Stroke(path.clone(), 0.18));
@@ -206,6 +245,7 @@ impl Diagram {
         for part in &c.components {
             d.symbol(part, s.parts[&part.id], s.ansi);
         }
+        let label_position = node_labels(project, s);
         for n in &c.nodes {
             let id = n.id;
             let at = Pos2::from(positions[&id]);
@@ -236,31 +276,12 @@ impl Diagram {
                     );
                 }
             }
-            if ground
-                || !project.layout.pins.contains(&id)
-                || !n
-                    .name
-                    .strip_prefix('N')
-                    .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
-                || s.anchors.contains_key(&id)
-            {
-                let vertical = c
-                    .components
-                    .iter()
-                    .find(|d| d.all_nodes().any(|node| node == id))
-                    .is_some_and(|d| s.parts[&d.id].turn % 2 == 1);
-                let offset = if ground {
-                    vec2(0., 3.1)
-                } else if vertical {
-                    vec2(if at.x < 0. { -3. } else { 3. }, 0.3)
-                } else {
-                    vec2(0., -1.25)
-                };
-                d.label(id, at + offset, n.name.clone(), Ink::Label);
+            if let Some(label_at) = label_position(n, at) {
+                d.label(id, label_at, n.name.clone(), Ink::Label);
                 if let Some(v) = result.and_then(|r| r.volts.get(&id)) {
                     d.label(
                         id,
-                        at + offset + vec2(0., if ground { 1.3 } else { -1.3 }),
+                        label_at + vec2(0., if ground { 1.3 } else { -1.3 }),
                         quantity(*v, "V"),
                         Ink::Value,
                     );

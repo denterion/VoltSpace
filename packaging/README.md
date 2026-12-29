@@ -1,5 +1,7 @@
 # Building release candidates
 
+Publish each completed update as a separate GitHub release. Bump the workspace version and lockfile, update both READMEs, release notes, notices and changelog, then verify the matching commit and packages. Use a fresh `v<version>` tag and mark alpha builds as pre-releases. Attach the offline installer, portable ZIP and SHA256SUMS for that version. Verify the public asset digests after upload. Preserve earlier tags and downloads.
+
 For an offline Windows rebuild run `Build-VoltSpace.cmd` from the checkout with PowerShell 7, Python 3.11+, Rust GNU, MinGW-w64, cached locked crates, mdBook 0.5.4 and NSIS 3 installed. To supply tool paths directly use `pwsh -File packaging/build-windows.ps1 -Nsis C:\tools\NSIS\makensis.exe -MdBook C:\tools\mdbook.exe`. The script disables network access in Cargo and rebuilds the executable, manual, portable ZIP, localized installer and checksum list. The budget counts the staged payload with 4 KiB rounding plus 2 MB overhead. End users need only the setup EXE.
 
 Start with a clean tagged checkout. Use Python 3.11+, Rust 1.101.0, mdBook 0.5.4 and NSIS 3 with zlib on Windows. The native packaging targets are x86_64-pc-windows-gnu and x86_64-unknown-linux-gnu. Check the CI toolchain, versions and dependency inventory before changing a target.

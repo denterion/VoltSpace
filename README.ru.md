@@ -4,7 +4,7 @@
 
 **[Скачать](#загрузка)** · [Документация](book/src/SUMMARY.md) · [Быстрый старт](#быстрый-старт) · [Как помочь](CONTRIBUTING.md) · [Планы](ROADMAP.md) · [English](README.md)
 
-[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.3)
+[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.4)
 [![Build status](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-151D29)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024-151D29)](Cargo.toml)
@@ -47,16 +47,18 @@
 
 ## Загрузка
 
-**[VoltSpace Windows 0.1.0-alpha.3](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.3)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.3/SHA256SUMS) · [Установка и проверка платформ](RELEASE_NOTES.md)
+**[VoltSpace Windows 0.1.0-alpha.4](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.4)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.4/SHA256SUMS) · [Установка и проверка платформ](RELEASE_NOTES.md)
 
-- **Windows x64 · 0.1.0-alpha.3** · [Переносной ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.3/VoltSpace-0.1.0-alpha.3-windows-x64-portable.zip) / [Установщик](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.3/VoltSpace-0.1.0-alpha.3-windows-x64-setup.exe). Vulkan или DirectX 12. Без цифровой подписи. Распакуйте в доступную для записи папку и запустите `VoltSpace.exe` или установите в пустой каталог.
+- **Windows x64 · 0.1.0-alpha.4** · [Переносной ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.4/VoltSpace-0.1.0-alpha.4-windows-x64-portable.zip) / [Установщик](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.4/VoltSpace-0.1.0-alpha.4-windows-x64-setup.exe). Vulkan или DirectX 12. Без цифровой подписи. Распакуйте в доступную для записи папку и запустите `VoltSpace.exe` или установите в пустой каталог.
 - **Linux x86-64 · 0.1.0-alpha.1 (экспериментально)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/SHA256SUMS) · [tar.gz](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz) / [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage). glibc ≥ 2.35, X11/XWayland, libxkbcommon-x11, Vulkan. После распаковки tar.gz запустите `./voltspace`. На Linux ещё не проверены физические видеокарты и монтирование через FUSE.
 
 Сверьте хеш файла с SHA256SUMS командой `Get-FileHash` в PowerShell или `sha256sum` в Linux. Перед удалением программы сохраните изменённые примеры вне папки установки. Локальная справка находится в `manual/index.html`.
 
 ## Быстрый старт
 
-**Первое измерение.** В Alpha 3 для Windows повторить опыт можно через **Справка → Вводный инструктаж**. В редакторе откройте делитель напряжения. При питании 9 В и сопротивлениях 1 и 2 кОм на выходе OUT должно быть 6 В. Задайте R2 значение 1 кОм, примените изменение и повторите расчёт DC. Напряжение упало до 4,5 В? Попробуйте [восемь примеров](assets/examples/alpha) с [инструкциями](book/src/labs.md).
+**Новое в Alpha 4.** На стартовом экране можно открыть прошлые вкладки. На схеме автотрассировка учитывает соседние провода и имена узлов.
+
+**Первое измерение.** В Alpha 4 для Windows повторить опыт можно через **Справка → Вводный инструктаж**. В редакторе откройте делитель напряжения. При питании 9 В и сопротивлениях 1 и 2 кОм на выходе OUT должно быть 6 В. Задайте R2 значение 1 кОм, примените изменение и повторите расчёт DC. Напряжение упало до 4,5 В? Попробуйте [восемь примеров](assets/examples/alpha) с [инструкциями](book/src/labs.md).
 
 **Из исходного кода.** Сначала установите [Rust и системные зависимости](CONTRIBUTING.md#setup).
 

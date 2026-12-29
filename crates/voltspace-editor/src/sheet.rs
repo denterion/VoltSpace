@@ -13,7 +13,7 @@ impl WirePreview {
     pub(super) fn path(&mut self, p: &Project, nodes: [Object; 2]) -> Option<&[Point]> {
         if self.nodes != Some(nodes) {
             let sheet = p.layout.sheet.as_deref()?;
-            self.bends = routing::plan(p, sheet, nodes).filter(|bends| {
+            self.bends = routing::plan(p, sheet, nodes, None).filter(|bends| {
                 sheet.routes.values().map(Vec::len).sum::<usize>() + bends.len() <= 4096
             });
             self.nodes = Some(nodes);
@@ -48,7 +48,7 @@ impl Document {
         if sheet.buses.contains_key(&id) {
             return;
         }
-        let Some(bends) = routing::plan(p, &sheet, w.nodes) else {
+        let Some(bends) = routing::plan(p, &sheet, w.nodes, Some(id)) else {
             self.report(t.route_failed);
             return;
         };

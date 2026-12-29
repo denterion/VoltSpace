@@ -796,6 +796,81 @@ fn reroute_is_explicit_for_manual_bends_and_preserves_a_blocked_route() {
 }
 
 #[test]
+fn routing_separates_parallel_runs_without_joining_nets() {
+    let mut e = editor();
+    e.create(false);
+    let t = e.t();
+    let d = e.doc_mut();
+    let [a, b, c, z] = [[-10., 4.], [10., 4.], [-8., 10.], [8., 10.]].map(|at| {
+        d.place_sheet(None, at, t);
+        d.selected.unwrap()
+    });
+    d.set_tool(Tool::Wire);
+    d.hit(a, t);
+    d.canvas.bends = vec![[-4., 10.], [4., 10.], [4., 4.]];
+    d.hit(b, t);
+    let existing = d.selected.unwrap();
+    let before = d.session.project().clone();
+    d.set_tool(Tool::Wire);
+    d.hit(c, t);
+    d.hit(z, t);
+    let id = d.selected.unwrap();
+    let after = d.session.project().clone();
+    let sheet = after.schematic().unwrap();
+    let diagram = voltspace_render::diagram::Diagram::new(&after, &sheet, None);
+    let path = &diagram.paths[&id];
+    assert!(
+        path.windows(2).all(|s| s[0].y != s[1].y
+            || (s[0].y - 10.).abs() >= 1.
+            || s[0].x.max(s[1].x) <= -4.
+            || s[0].x.min(s[1].x) >= 4.),
+        "{path:?}"
+    );
+    assert_eq!(
+        sheet.routes[&existing],
+        before.schematic().unwrap().routes[&existing]
+    );
+    assert!(
+        !after
+            .circuit
+            .nets(after.simulation)
+            .unwrap()
+            .iter()
+            .any(|net| net.nodes.contains(&a) && net.nodes.contains(&c))
+    );
+    d.reroute_wire(id, t);
+    assert_eq!(&after, d.session.project());
+    d.history(false, t);
+    assert_eq!(&before, d.session.project());
+    d.history(true, t);
+    assert_eq!(&after, d.session.project());
+}
+
+#[test]
+fn routing_leaves_room_for_node_names() {
+    let mut e = editor();
+    e.create(false);
+    let t = e.t();
+    let d = e.doc_mut();
+    let [a, b, _] = [[-8., 10.], [8., 10.], [0., 11.25]].map(|at| {
+        d.place_sheet(None, at, t);
+        d.selected.unwrap()
+    });
+    d.set_tool(Tool::Wire);
+    d.hit(a, t);
+    d.hit(b, t);
+    let p = d.session.project();
+    let diagram = voltspace_render::diagram::Diagram::new(p, &p.schematic().unwrap(), None);
+    let path = &diagram.paths[&d.selected.unwrap()];
+    let label = Rect::from_center_size(pos2(0., 10.), vec2(1.3, 1.3));
+    assert!(
+        path.windows(2)
+            .all(|s| !label.intersects(Rect::from_two_pos(s[0], s[1]))),
+        "{path:?}"
+    );
+}
+
+#[test]
 fn crossing_is_insulated_until_explicitly_joined() {
     let mut e = editor();
     e.create(false);
