@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.8 · Board workbench and video lesson
+
+Choose **Help → Video tutorial** for a one-minute offline lesson with playback controls. [Download MP4](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.8/voltspace-intro.mp4).
+
+- Press W and enable **Chain wires** in the library. Press Esc to finish.
+- In voltage mode, choose **Measure across…** on the voltmeter or DMM to attach both leads to a two-terminal part. Check any branches before disconnecting multiple leads.
+- Select Nano or Pico in the mounting window. Changing boards replaces the layout and supports Undo. These passive breakouts supply no power and run no firmware.
+- The catalog contains 77 entries including 12 new presets using existing device models.
+
 ## 0.1.0-alpha.7 · Recovery snapshots
 
 - Discover recovery snapshots on a background worker at startup and on request.

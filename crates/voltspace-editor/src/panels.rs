@@ -98,16 +98,17 @@ pub(super) fn categories(t: Words) -> [(Category, &'static str); 5] {
 }
 fn mark(ui: &Ui, at: Pos2, spec: &Spec, size: f32, color: Color32) {
     let idx = match spec.id.as_str() {
-        "vs.resistor" | "vs.shunt" | "vs.load" => 0,
-        "vs.dc-voltage" => 1,
+        "vs.resistor" | "vs.shunt" | "vs.load" | "vs.r220" | "vs.r330" | "vs.r4700"
+        | "vs.r10000" | "vs.r1m" | "vs.r50" | "vs.r75" => 0,
+        "vs.dc-voltage" | "vs.rail33" | "vs.cell15" => 1,
         "vs.dc-current" => 2,
-        "vs.capacitor" | "vs.ceramic" => 4,
+        "vs.capacitor" | "vs.ceramic" | "vs.c22p" => 4,
         "vs.led" => 5,
         "vs.rheostat" => 6,
         "vs.potentiometer" => 7,
-        "vs.inductor" | "vs.choke" => 8,
+        "vs.inductor" | "vs.choke" | "vs.l100u" => 8,
         "vs.diode" | "vs.diode-pwl" | "vs.schottky" => 9,
-        "vs.electrolytic" => 10,
+        "vs.electrolytic" | "vs.c10u" => 10,
         _ => {
             ui.painter().text(
                 at,
@@ -399,6 +400,22 @@ impl Editor {
                 self.tool(Tool::Wire);
             }
         });
+        if self.doc().tool == Tool::Wire {
+            let en = self.settings.english;
+            ui.checkbox(
+                &mut self.doc_mut().chain_wires,
+                if en {
+                    "Chain wires"
+                } else {
+                    "Провода цепочкой"
+                },
+            )
+            .on_hover_text(if en {
+                "Continue from each terminal. Esc to finish."
+            } else {
+                "Продолжать с последнего вывода. Esc — завершить."
+            });
+        }
         ui.collapsing(t.links, |ui| {
             let k = self.kind;
             if library.get(k).is_some_and(|s| s.pins.len() > 2) {

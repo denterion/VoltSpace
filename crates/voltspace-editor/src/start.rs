@@ -7,6 +7,7 @@ pub(super) struct Start {
     solution: SimulationResult,
     r2: f64,
     guide: bool,
+    video: Option<tutorial::Tutorial>,
     tour: Option<Lesson>,
 }
 
@@ -83,8 +84,16 @@ impl Editor {
             solution,
             r2,
             guide: false,
+            video: None,
             tour: (initial && !self.layout.intro_seen).then_some(Lesson::Inspect),
         });
+        Ok(())
+    }
+    pub(super) fn start_video(&mut self) -> VsResult<()> {
+        self.start_page(false)?;
+        if let Some(page) = &mut self.start {
+            page.video = Some(tutorial::Tutorial::new());
+        }
         Ok(())
     }
     pub(super) fn start_tour(&mut self) -> VsResult<()> {
@@ -116,7 +125,9 @@ impl Editor {
         let loading = self.reopening();
         if !loading && ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.dialog.take().is_none() {
-                if page.guide {
+                if page.video.is_some() {
+                    page.video = None;
+                } else if page.guide {
                     page.guide = false
                 } else if page.tour.take().is_some() {
                     self.layout.intro_seen = true;
@@ -128,7 +139,7 @@ impl Editor {
             new = ctx.input(|i| i.modifiers.command && i.key_pressed(Key::N));
             open = ctx.input(|i| i.modifiers.command && i.key_pressed(Key::O));
             if ctx.input(|i| i.key_pressed(Key::F1)) {
-                page.guide = !page.guide;
+                page.guide = page.video.take().is_some() || !page.guide;
             }
         }
         let mut root = Ui::new(
@@ -181,7 +192,7 @@ impl Editor {
                 );
                 if action(ui, Icon::Book, tr("Документация", "Documentation"), "F1", p)
                 {
-                    page.guide = !page.guide;
+                    page.guide = page.video.take().is_some() || !page.guide;
                 }
                 if action(
                     ui,
@@ -191,7 +202,11 @@ impl Editor {
                     p,
                 ) {
                     page.guide = false;
+                    page.video=None;
                     page.tour = Some(Lesson::Inspect);
+                }
+                if action(ui,Icon::Book,tr("Видеоурок","Video tutorial"),"01:00",p){
+                    page.video=Some(tutorial::Tutorial::new());
                 }
                 ui.add_space(12.);
                 ui.separator();
@@ -266,6 +281,12 @@ impl Editor {
             ),
         );
         let content = |ui: &mut Ui| {
+            if let Some(video) = &mut page.video {
+                if video.show(ui, en) {
+                    page.video = None;
+                }
+                return;
+            }
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(if page.guide {

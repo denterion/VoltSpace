@@ -1,5 +1,14 @@
 # User guide
 
+<video controls preload="metadata" width="100%" src="voltspace-intro.mp4"></video>
+
+Choose **Help → Video tutorial** for a one-minute offline lesson with playback controls. [Download MP4](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.8/voltspace-intro.mp4).
+
+- Press W and enable **Chain wires** in the library. Press Esc to finish.
+- In voltage mode, choose **Measure across…** on the voltmeter or DMM to attach both leads to a two-terminal part. Check any branches before disconnecting multiple leads.
+- Select Nano or Pico in the mounting window. Changing boards replaces the layout and supports Undo. These passive breakouts supply no power and run no firmware.
+- The catalog contains 77 entries including 12 new presets using existing device models.
+
 Run the application from a writable folder with a graphics driver supporting Vulkan or DirectX 12. On Windows open VoltSpace.exe. On Linux start ./voltspace under X11 or XWayland. Select EN or RU at the top. Lesson text is in Russian.
 
 ## Measure a divider

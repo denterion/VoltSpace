@@ -700,6 +700,29 @@ fn preview_follows_rotation_and_history_without_editing_the_sheet() {
 }
 
 #[test]
+fn wire_chain_keeps_last_pin_until_escape() {
+    let mut e = editor();
+    e.create(false);
+    let t = e.t();
+    let d = e.doc_mut();
+    let [a, b, c] = [[-10., 10.], [2., 10.], [10., 15.]].map(|at| {
+        d.place_sheet(None, at, t);
+        d.selected.unwrap()
+    });
+    d.chain_wires = true;
+    d.set_tool(Tool::Wire);
+    for id in [a, b, c] {
+        d.hit(id, t);
+        assert_eq!(d.first, Some(id));
+    }
+    let wires = &d.session.project().circuit.wires;
+    assert_eq!(wires[wires.len() - 2].nodes, [a, b]);
+    assert_eq!(wires.last().unwrap().nodes, [b, c]);
+    d.set_tool(Tool::Select);
+    assert!(d.first.is_none());
+}
+
+#[test]
 fn wire_avoids_component_and_roundtrips_with_undo() {
     let mut e = editor();
     e.create(false);
@@ -1397,6 +1420,20 @@ fn first_experiment_skip_persists_and_can_be_replayed() {
     assert!(s.editor.start.is_some());
     escape(&mut s);
     assert!(s.editor.start.is_none());
+}
+
+#[test]
+fn tutorial_opens_without_changing_the_active_project() {
+    let mut screen = Screen::new();
+    let before = screen.editor.doc().session.project().clone();
+    for en in [false, true] {
+        screen.editor.settings.english = en;
+        screen.editor.start_video().unwrap();
+        screen.frame(vec![]);
+        screen.frame(vec![]);
+        screen.editor.leave_start();
+        assert_eq!(&before, screen.editor.doc().session.project());
+    }
 }
 
 #[test]

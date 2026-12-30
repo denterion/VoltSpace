@@ -35,6 +35,9 @@ fn teaching_parts_follow_their_dc_models() {
     for (name, v, expected) in [
         ("shunt", 0.1, 1.),
         ("load", 5., 0.05),
+        ("r220", 2.2, 0.01),
+        ("r4700", 4.7, 0.001),
+        ("r10000", 3.3, 0.00033),
         ("ceramic", 5., 0.),
         ("schottky", 0.5, 0.02 + 5e-11),
         ("diode-pwl", 0.5, 5e-11),
@@ -54,37 +57,41 @@ fn teaching_parts_follow_their_dc_models() {
 }
 #[test]
 fn complete_catalog_roundtrip_and_blocking() {
-    assert_eq!(builtins().len(), 65);
-    let mut scene = Project::blank("All parts".into());
-    for (i, spec) in builtins().iter().enumerate() {
-        spec.validate().unwrap();
-        let mut p = Project::blank("Validation".into());
-        let id = scene::place_spec(&mut p, spec, [0.; 3]);
-        p.validate().unwrap();
-        let c = &p.circuit.components[0];
-        assert_eq!(c.id, id);
-        assert_eq!(c.terminals.len(), spec.pins.len());
-        let result = solve(&p.circuit, p.simulation);
-        if !spec.model.supported() {
-            assert!(matches!(result,Err(Error::Unsupported(ref s)) if s.contains(&spec.id)));
-            assert!(matches!(
-                voltspace_spice::export(&p.circuit, p.simulation),
-                Err(Error::Unsupported(_))
-            ));
-        } else {
-            assert!(!matches!(result, Err(Error::Unsupported(_))));
+    assert_eq!(builtins().len(), 77);
+    // The full library exceeds the 256-node project budget. Keep the
+    // original 65-part stress case and round-trip additional presets too.
+    for batch in builtins().chunks(65) {
+        let mut scene = Project::blank("Catalog batch".into());
+        for (i, spec) in batch.iter().enumerate() {
+            spec.validate().unwrap();
+            let mut p = Project::blank("Validation".into());
+            let id = scene::place_spec(&mut p, spec, [0.; 3]);
+            p.validate().unwrap();
+            let c = &p.circuit.components[0];
+            assert_eq!(c.id, id);
+            assert_eq!(c.terminals.len(), spec.pins.len());
+            let result = solve(&p.circuit, p.simulation);
+            if !spec.model.supported() {
+                assert!(matches!(result,Err(Error::Unsupported(ref s)) if s.contains(&spec.id)));
+                assert!(matches!(
+                    voltspace_spice::export(&p.circuit, p.simulation),
+                    Err(Error::Unsupported(_))
+                ));
+            } else {
+                assert!(!matches!(result, Err(Error::Unsupported(_))));
+            }
+            scene::place_spec(
+                &mut scene,
+                spec,
+                [(i % 7) as f32 * 3., (i / 7) as f32 * 4., 0.],
+            );
         }
-        scene::place_spec(
-            &mut scene,
-            spec,
-            [(i % 7) as f32 * 3., (i / 7) as f32 * 4., 0.],
-        );
+        let file = std::env::temp_dir().join(format!("catalog-{}.volt.json", Id::new_v4()));
+        scene.save(&file).unwrap();
+        let loaded = Project::load(&file).unwrap();
+        std::fs::remove_file(file).unwrap();
+        assert_eq!(loaded, scene);
     }
-    let file = std::env::temp_dir().join(format!("catalog-{}.volt.json", Id::new_v4()));
-    scene.save(&file).unwrap();
-    let loaded = Project::load(&file).unwrap();
-    std::fs::remove_file(file).unwrap();
-    assert_eq!(loaded, scene);
     let mut s = Session::new(voltspace_labs::divider().unwrap()).unwrap();
     let mut next = s.project().clone();
     scene::place_spec(&mut next, find("opamp"), [0.; 3]);

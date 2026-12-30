@@ -1,0 +1,14 @@
+[
+  [0, [155, 52, 385, 210], "Откройте пример с делителем напряжения. Проследите путь от источника до земли.", "Open the voltage divider example. Trace the circuit from the source to ground."],
+  [0, [477, 268, 67, 18], "Нажмите «Открыть схему», чтобы перейти в редактор.", "Open the circuit to enter the editor."],
+  [1, [3, 42, 94, 154], "На новой схеме найдите резистор в библиотеке и перенесите его на поле.", "In a new circuit, find a resistor in the library and drag it onto the sheet."],
+  [1, [96, 14, 18, 14], "Нажмите W. Выберите первый вывод, затем второй. Esc завершает прокладку.", "Press W. Click the first pin, then the second. Press Esc to finish."],
+  [1, [200, 79, 110, 29], "Для ответвления начните новый провод с того же узла. Пересечение не соединяет провода.", "Start a branch at the same node. Crossing wires stay separate."],
+  [1, [446, 90, 110, 24], "Выберите резистор и измените его сопротивление в свойствах.", "Select a resistor and edit its resistance in the inspector."],
+  [1, [518, 14, 38, 16], "Запустите расчёт клавишей F5. При ошибке проверьте землю и соединения.", "Press F5 to run. If the solver reports an error, check ground and wiring."],
+  [1, [446, 118, 110, 42], "Сверьте напряжение, ток и мощность выбранной детали. Для резистора P = U × I.", "Check voltage, current and power for the selected part. For a resistor, P = V × I."],
+  [2, [12, 222, 252, 20], "В окне осциллографа подключите общий вывод к земле, а канал к сигналу.", "In the scope window, connect common to ground and a channel to the signal."],
+  [2, [10, 73, 253, 103], "Подберите развёртку и масштаб напряжения, чтобы видеть полный период.", "Adjust time and voltage per division to see a complete cycle."],
+  [3, [257, 131, 55, 26], "В режиме монтажа установите выводы в разные контактные группы платы.", "In mounting mode, place the two leads in separate contact groups."],
+  [4, [175, 74, 222, 140], "Проверьте сборку в 3D. Сохраните проект сочетанием Ctrl+S.", "Inspect the assembly in 3D. Press Ctrl+S to save the project."]
+]

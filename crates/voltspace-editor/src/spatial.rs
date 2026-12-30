@@ -97,10 +97,17 @@ impl Document {
                     .routes
                     .insert(id, self.canvas.bends.clone());
             }
-            if self.edit(Command::Replace(p), t) {
-                self.select(Some(id));
+            if !self.edit(Command::Replace(p), t) {
+                return;
             }
-        } else {
+            if !self.chain_wires {
+                self.select(Some(id));
+                return;
+            }
+            self.canvas.bends.clear();
+            self.spatial.bends.clear();
+        }
+        {
             self.spatial.wire_z = self.session.project().layout.positions[&node][2];
             self.first = Some(node);
             self.select(Some(node));

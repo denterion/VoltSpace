@@ -226,3 +226,19 @@ fn gltf_wireframe() {
         p.circuit.components.len() + p.circuit.wires.len()
     );
 }
+
+/// Decode only the built-in lesson captures. No project paths or user bytes.
+pub fn lesson_frame(index: usize) -> Option<bevy_egui::egui::ColorImage> {
+    const IMAGES: [&[u8]; 5] = [
+        include_bytes!("../../../docs/ui/studio-start.png"),
+        include_bytes!("../../../docs/ui/studio-schematic.png"),
+        include_bytes!("../../../docs/ui/bench.png"),
+        include_bytes!("../../../docs/ui/breadboard.png"),
+        include_bytes!("../../../docs/ui/studio-led.png"),
+    ];
+    let p = tiny_skia::Pixmap::decode_png(IMAGES.get(index)?).ok()?;
+    Some(bevy_egui::egui::ColorImage::from_rgba_premultiplied(
+        [p.width() as usize, p.height() as usize],
+        p.data(),
+    ))
+}

@@ -1,5 +1,9 @@
 # План развития
 
+## Alpha 8
+
+Добавлены учебные адаптеры Nano и Pico, видеоурок, цепочки проводов и парное подключение щупов. Далее — проверка уровней GPIO, отдельные профили Uno и Raspberry Pi с 40-контактным разъёмом.
+
 ## Public alpha
 
 Alpha 7 discovers recovery snapshots in the background and prioritizes recently modified files. Next checks include interrupted writes, slow disks and dense layouts with buses.

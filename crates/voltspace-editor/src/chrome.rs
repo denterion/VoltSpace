@@ -495,6 +495,19 @@ impl Editor {
             {
                 self.doc_mut().report(e);
             }
+            if item(
+                ui,
+                if self.settings.english {
+                    "Video tutorial"
+                } else {
+                    "Видеоурок"
+                },
+                "",
+                true,
+            ) && let Err(e) = self.start_video()
+            {
+                self.doc_mut().report(e);
+            }
             if item(ui, t.shortcuts, "F1", true) {
                 self.dialog = Some(Dialog::Help);
             }

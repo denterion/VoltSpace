@@ -10,6 +10,8 @@ pub enum Kind {
     Half,
     Full,
     Pcb,
+    ArduinoNano,
+    RaspberryPiPico,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -44,13 +46,55 @@ pub struct Board {
     pub tracks: Vec<Track>,
     pub vias: Vec<Pad>,
 }
+// Logical breakout strips, USB to the left. No GPIO drivers or implicit sources.
+const NANO: [&[&str]; 2] = [
+    &[
+        "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "GND", "RST", "RX0",
+        "TX1",
+    ],
+    &[
+        "D13", "3V3", "REF", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "5V", "RST", "GND",
+        "VIN",
+    ],
+];
+const PICO: [&[&str]; 2] = [
+    &[
+        "VBUS", "VSYS", "GND", "EN", "3V3", "REF", "GP28", "AGND", "GP27", "GP26", "RUN", "GP22",
+        "GND", "GP21", "GP20", "GP19", "GP18", "GND", "GP17", "GP16",
+    ],
+    &[
+        "GP0", "GP1", "GND", "GP2", "GP3", "GP4", "GP5", "GND", "GP6", "GP7", "GP8", "GP9", "GND",
+        "GP10", "GP11", "GP12", "GP13", "GND", "GP14", "GP15",
+    ],
+];
 impl Kind {
+    pub fn breakout(self) -> Option<&'static str> {
+        match self {
+            Self::ArduinoNano => Some("Arduino Nano"),
+            Self::RaspberryPiPico => Some("Raspberry Pi Pico"),
+            _ => None,
+        }
+    }
+
+    pub fn header(self, column: i32, lower: bool) -> Option<&'static str> {
+        let rows = match self {
+            Self::ArduinoNano => NANO,
+            Self::RaspberryPiPico => PICO,
+            _ => return None,
+        };
+        rows[usize::from(lower)]
+            .get(usize::try_from(column).ok()?.checked_sub(1)?)
+            .copied()
+    }
+
     fn columns(self) -> i32 {
         match self {
             Self::Mini => 17,
             Self::Half => 30,
             Self::Full => 63,
             Self::Pcb => 0,
+            Self::ArduinoNano => 15,
+            Self::RaspberryPiPico => 20,
         }
     }
 }
@@ -81,6 +125,18 @@ impl Board {
         let (x, y) = (x / PITCH, y / PITCH);
         if !(1..=self.kind.columns()).contains(&x) {
             return None;
+        }
+        if self.kind.breakout().is_some() {
+            let lower = match y {
+                1..=5 => false,
+                14..=18 => true,
+                _ => return None,
+            };
+            return match self.kind.header(x, lower)? {
+                "GND" | "AGND" => Some([0, 0]),
+                "RST" => Some([0, 1]),
+                _ => Some([x, if lower { 14 } else { 1 }]),
+            };
         }
         match y {
             4..=8 => Some([x, 4]),
@@ -391,6 +447,40 @@ mod tests {
     fn divider() -> Project {
         Project::decode(include_str!("../../../assets/examples/divider.volt.json")).unwrap()
     }
+    #[test]
+    fn breakout_grouping_mount_and_roundtrip() {
+        for (kind, n, top, bottom, gnd1, gnd2) in [
+            (Kind::ArduinoNano, 15, "D12", "D13", 12, 14),
+            (Kind::RaspberryPiPico, 20, "VBUS", "GP0", 3, 18),
+        ] {
+            let mut board = Board::new(kind);
+            assert_eq!(board.holes().count(), n * 10);
+            assert_eq!(kind.header(1, false), Some(top));
+            assert_eq!(kind.header(1, true), Some(bottom));
+            let pt = |x, y| [x * PITCH, y * PITCH];
+            assert_eq!(board.group(pt(gnd1, 3)), board.group(pt(gnd2, 14)));
+            assert_eq!(board.group(pt(1, 1)), board.group(pt(1, 5)));
+            assert_ne!(board.group(pt(1, 1)), board.group(pt(1, 15)));
+            assert_eq!(board.group(pt(1, 8)), None);
+            let mut p = divider();
+            let id = p.circuit.components[0].id;
+            board
+                .parts
+                .insert(id, vec![Pad::new(pt(1, 1)), Pad::new(pt(1, 14))]);
+            assert!(board.inspect(&p).unwrap().joins.is_empty());
+            board.tracks.push(Track {
+                a: pt(1, 2),
+                b: pt(1, 15),
+                width: 50,
+                back: false,
+            });
+            assert_eq!(board.inspect(&p).unwrap().joins.len(), 1);
+            p.set_board(board).unwrap();
+            let restored = Project::decode(&serde_json::to_string(&p).unwrap()).unwrap();
+            assert_eq!(restored, p);
+        }
+    }
+
     #[test]
     fn contacts_and_rails() {
         for (kind, n) in [(Kind::Mini, 170), (Kind::Half, 400), (Kind::Full, 830)] {

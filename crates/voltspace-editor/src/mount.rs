@@ -197,6 +197,30 @@ impl Document {
                         history = Some(redo)
                     }
                 }
+                ui.separator();
+                for (kind, label) in [(Kind::ArduinoNano, "Nano"), (Kind::RaspberryPiPico, "Pico")]
+                {
+                    if ui
+                        .selectable_label(b.kind == kind, label)
+                        .on_hover_text(format!(
+                            "{} · {}",
+                            kind.breakout().unwrap(),
+                            tr(
+                                "Новая плата расширения, заменит монтаж",
+                                "New breakout, replaces the layout"
+                            )
+                        ))
+                        .clicked()
+                        && b.kind != kind
+                    {
+                        b = Board::new(kind);
+                        changed = true;
+                        m.tool = Action::Place;
+                        m.preview = false;
+                        m.zoom = 1.;
+                        m.pan = Vec2::ZERO;
+                    }
+                }
             });
             if changed {
                 return;
@@ -224,6 +248,16 @@ impl Document {
                     );
                 } else {
                     ui.label("2.54 mm");
+                    if let Some(name) = b.kind.breakout() {
+                        ui.small(format!(
+                            "{} · {}",
+                            name,
+                            tr(
+                                "макет без питания и прошивки",
+                                "passive breakout, no firmware"
+                            )
+                        ));
+                    }
                 }
                 if m.preview {
                     ui.add(
@@ -470,7 +504,50 @@ impl Mount {
         let label = |at, s: String, col| {
             g.text(at, Align2::CENTER_CENTER, s, FontId::monospace(12.), col);
         };
-        if !pcb {
+        if let Some(name) = b.kind.breakout() {
+            let grid = |x, y| flat([x * PITCH, y * PITCH]);
+            let lower = [0, 12 * PITCH];
+            let upper = [size[0], 7 * PITCH];
+            let panel = [[0, upper[1]], upper, [size[0], lower[1]], lower];
+            let mask = if b.kind == Kind::ArduinoNano {
+                rgb(21, 83, 128)
+            } else {
+                rgb(19, 95, 76)
+            };
+            g.add(Shape::convex_polygon(
+                panel.map(flat).to_vec(),
+                mask,
+                Stroke::NONE,
+            ));
+            label(center, name.to_owned(), Color32::WHITE);
+            if !self.preview {
+                label(grid(1, 9), "USB".into(), pale);
+            }
+            for x in 1..size[0] / PITCH {
+                for (a, z, row) in [(1, 5, 6), (14, 18, 13)] {
+                    let pin = b.kind.header(x, a == 14).unwrap();
+                    let color = match pin {
+                        "GND" | "AGND" => rgb(57, 92, 127),
+                        "3V3" | "5V" | "VIN" | "VSYS" | "VBUS" => rgb(187, 66, 42),
+                        _ => rgb(51, 105, 90),
+                    };
+                    line(grid(x, a), grid(x, z), 113. * scale, rgb(163, 182, 188));
+                    if !self.preview && scale * PITCH as f32 > 14. {
+                        let font = (scale * PITCH as f32 / 2.6).clamp(7., 13.);
+                        g.text(
+                            grid(x, row),
+                            Align2::CENTER_CENTER,
+                            pin,
+                            FontId::monospace(font),
+                            color,
+                        );
+                    }
+                }
+            }
+            for pt in b.holes() {
+                g.circle_filled(flat(pt), 46. * scale, ink);
+            }
+        } else if !pcb {
             let grid = |x, y| flat([x * PITCH, y * PITCH]);
             if b.kind != Kind::Mini {
                 for y in [1, 2, 17, 18] {
@@ -628,6 +705,14 @@ impl Mount {
         let step = if pcb { 50. } else { PITCH as f32 };
         let snap = |v: f32| ((v / step).round() * step) as i32;
         let mut pt = [snap(delta.x), snap(delta.y)];
+        if !pcb && let Some(group) = b.group(pt) {
+            for other in b.holes().filter(|&p| b.group(p) == Some(group)) {
+                g.circle_stroke(flat(other), 72. * scale, Stroke::new(1.7, rgb(0, 141, 118)));
+            }
+            if let Some(name) = b.kind.header(pt[0] / PITCH, pt[1] >= 14 * PITCH) {
+                label(rect.right_bottom() - vec2(60., 13.), name.to_owned(), gold);
+            }
+        }
         let mut hit = None;
         let mut best = 12.;
         for (id, pads) in &b.parts {
@@ -686,6 +771,9 @@ impl Mount {
             line(flat(a), flat(pt), 2., gold)
         }
         let click = r.clicked();
+        if !pcb && self.tool != Action::Remove && b.group(pt).is_none() {
+            return false;
+        }
         match self.tool {
             Action::Place => {
                 if let Some(d) = p.circuit.components.iter().find(|d| Some(d.id) == selected) {
@@ -720,7 +808,16 @@ impl Mount {
                 }
             }
             Action::Route if click => {
+                if !pcb
+                    && (b.parts.values().flatten().any(|pad| pad.at == pt)
+                        || b.tracks.iter().any(|t| t.a == pt || t.b == pt))
+                {
+                    return false;
+                }
                 if let Some(a) = self.pending.take() {
+                    if a == pt {
+                        return false;
+                    }
                     b.tracks.push(Track {
                         a,
                         b: pt,

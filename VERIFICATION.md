@@ -1,4 +1,17 @@
-# VoltSpace · проверка реализации 0.1.0-alpha.7
+# VoltSpace · проверка реализации 0.1.0-alpha.8
+
+## Alpha 8 · монтаж, измерения и обучение
+
+Windows x64 GNU. Пройдено 175 тестов без пропусков, включая четыре проверки с ngspice. Прошли cargo fmt --all --check, Clippy со всеми целями и возможностями и запретом предупреждений, сборки dev и release. Cargo audit сообщает о неподдерживаемой зависимости paste 1.0.15.
+
+| Функция | Статус | Тест | Погрешность | Ограничения |
+|---|---|---|---|---|
+| Контакты Nano и Pico | VERIFIED | breakout_grouping_mount_and_roundtrip | дискретно | Только пассивные группы |
+| Провода цепочкой | VERIFIED | wire_chain_keeps_last_pin_until_escape | дискретно | Проверка команд редактора |
+| Замена щупов | VERIFIED | quick_probe_replaces_both_leads_without_shorting_the_load | дискретно | Тест соединений вольтметра |
+| Видео | IMPLEMENTED | tutorial_frames_and_captions, tutorial_opens_without_changing_the_active_project | 720 кадров, 60 с | Отдельный MP4 декодирован, открытие в egui проверено на двух языках, ручная проверка каждого шага не проводилась |
+| Сохранение 77 позиций | VERIFIED | complete_catalog_roundtrip_and_blocking | точное равенство | Две группы из-за предела в 256 узлов |
+| Windows x64 | VERIFIED | packaging/test-windows.ps1 | 93 841 942 байта | Локальная установка и запуск, удаление с сохранением проекта. Проверено повторно после очистки debug. Linux и macOS локально не проверялись. |
 
 ## Alpha 7 · поиск аварийных снимков
 

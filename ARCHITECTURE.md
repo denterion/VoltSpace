@@ -1,5 +1,9 @@
 # Архитектура VoltSpace 0.1
 
+## Alpha 8
+
+The board model owns header labels and electrical groups. The editor uses those groups for hover feedback. Probe changes commit one project replacement. The native lesson player and packaging/tutorial.py share assets/lessons/intro.json. Only one capture is retained as a texture.
+
 Каждая вкладка редактора хранит свою `voltspace_api::Session`, снимок последнего сохранения, выбор, состояние камеры, историю показаний и журнал. Общие настройки интерфейса хранятся отдельно. У Bevy есть только производное представление. Все библиотеки, кроме app, editor и render, можно собрать без графического стека. Например, `cargo test --locked -p voltspace-labs` выполняет интеграционные проверки без окна.
 
 ## Границы пакетов

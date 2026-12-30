@@ -309,20 +309,35 @@ impl Document {
                     }
                     ui.separator();
                     if let Some((pin, target)) = probes(ui, p, c, en) {
-                        let mut draft = p.clone();
-                        if let Some(node) = target {
-                            scene::connect(&mut draft, [pin, node], vec![]);
-                        } else {
-                            let wires: Vec<_> = p
-                                .circuit
+                        next = Some(rewire(p, &[(pin, target)]));
+                    }
+                    if matches!(m.kind, Voltmeter | Dmm)
+                        && matches!(m.range, Range::Vdc | Range::Vac)
+                        && c.all_nodes().count() == 2
+                        && c.all_nodes().all(|pin| {
+                            p.circuit
                                 .wires
                                 .iter()
                                 .filter(|w| w.nodes.contains(&pin))
-                                .map(|w| w.id)
-                                .collect();
-                            scene::remove(&mut draft, &wires)
-                        }
-                        next = Some(draft);
+                                .count()
+                                <= 1
+                        })
+                    {
+                        ui.menu_button(
+                            tr(en, "Измерить на…", "Measure across…"),
+                            |ui| {
+                                for part in p.circuit.components.iter().filter(|part| {
+                                    part.meter().is_none() && part.all_nodes().count() == 2
+                                }) {
+                                    if ui.button(&part.name).clicked() {
+                                        let [a, b] = c.nodes();
+                                        let [x, y] = part.nodes();
+                                        next = Some(rewire(p, &[(a, Some(x)), (b, Some(y))]));
+                                        ui.close();
+                                    }
+                                }
+                            },
+                        );
                     }
                     controls(ui, &mut m, &mut level, en);
                     if Some(m) != c.meter() || level != c.parameter.value_si {
@@ -358,6 +373,33 @@ impl Document {
         }
     }
 }
+// Replace the selected leads together so Undo restores both the wiring and its routes.
+fn rewire(p: &Project, changes: &[(Object, Option<Object>)]) -> Project {
+    let mut draft = p.clone();
+    let old: Vec<_> = p
+        .circuit
+        .wires
+        .iter()
+        .filter(|w| changes.iter().any(|(pin, _)| w.nodes.contains(pin)))
+        .map(|w| w.id)
+        .collect();
+    scene::remove(&mut draft, &old);
+    for &(pin, target) in changes {
+        if let Some(node) = target {
+            let ends = [pin, node];
+            let bends = crate::sheet::WirePreview::default()
+                .path(&draft, ends)
+                .map(<[_]>::to_vec);
+            let id = scene::connect(&mut draft, ends, vec![]);
+            if let Some(route) = bends.filter(|b| !b.is_empty())
+                && let Some(s) = &mut draft.layout.sheet
+            {
+                s.routes.insert(id, route);
+            }
+        }
+    }
+    draft
+}
 fn probes(ui: &mut Ui, p: &Project, c: &Component, en: bool) -> Option<(Object, Option<Object>)> {
     let mut change = None;
     let pins = &voltspace_components::spec(c).pins;
@@ -382,16 +424,16 @@ fn probes(ui: &mut Ui, p: &Project, c: &Component, en: bool) -> Option<(Object, 
                 .width(78.)
                 .selected_text(if label.is_empty() { "—" } else { &label })
                 .show_ui(ui, |ui| {
-                    if !ends.is_empty() {
-                        if ui
+                    if !ends.is_empty()
+                        && ui
                             .button(tr(en, "Снять провода", "Disconnect leads"))
                             .clicked()
-                        {
-                            change = Some((pin, None))
-                        }
-                    } else {
+                    {
+                        change = Some((pin, None))
+                    }
+                    if ends.len() <= 1 {
                         for n in &p.circuit.nodes {
-                            if c.all_nodes().any(|v| v == n.id) {
+                            if ends.contains(&n.id) || c.all_nodes().any(|v| v == n.id) {
                                 continue;
                             }
                             let owner = p
@@ -587,6 +629,29 @@ fn reference(k: Kind) -> (Project, Object) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn quick_probe_replaces_both_leads_without_shorting_the_load() {
+        let (p, id) = reference(Voltmeter);
+        let [a, b] = p
+            .circuit
+            .components
+            .iter()
+            .find(|c| c.id == id)
+            .unwrap()
+            .nodes();
+        let [x, y] = p.circuit.components[0].nodes();
+        let next = rewire(&p, &[(a, Some(y)), (b, Some(x))]);
+        assert_eq!(next.circuit.wires.len(), p.circuit.wires.len());
+        for ends in [[a, y], [b, x]] {
+            assert!(next.circuit.wires.iter().any(|w| w.nodes == ends));
+        }
+        assert!(
+            next.circuit
+                .wires
+                .iter()
+                .any(|w| w.nodes == [y, p.simulation.ground])
+        );
+    }
     use super::*;
     fn close(actual: f64, expected: f64) {
         let error = (actual - expected).abs();

@@ -18,6 +18,7 @@ mod sheet;
 mod spatial;
 mod start;
 mod storage;
+mod tutorial;
 mod viewport;
 mod visual;
 use bevy_egui::egui::*;

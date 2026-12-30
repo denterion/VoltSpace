@@ -2190,5 +2190,389 @@
     "doc_en": "Teaching model with 10 ohm incremental resistance above the knee. No breakdown or junction capacitance.",
     "source": "VoltSpace · educational design 1",
     "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r220",
+    "ru": "Резистор для светодиода 220 Ом",
+    "en": "LED resistor 220 Ω",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 220.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Резистор для светодиода 220 Ом. Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "LED resistor 220 Ω. Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r330",
+    "ru": "Резистор для светодиода 330 Ом",
+    "en": "LED resistor 330 Ω",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 330.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Резистор для светодиода 330 Ом. Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "LED resistor 330 Ω. Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r4700",
+    "ru": "Подтяжка I2C 4,7 кОм",
+    "en": "I2C pull-up 4.7 kΩ",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 4700.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Подтяжка I2C 4,7 кОм. Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "I2C pull-up 4.7 kΩ. Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r10000",
+    "ru": "Подтяжка кнопки 10 кОм",
+    "en": "Button pull-down 10 kΩ",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 10000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Подтяжка кнопки 10 кОм. Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "Button pull-down 10 kΩ. Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r1m",
+    "ru": "Разрядный резистор 1 МОм",
+    "en": "Bleeder resistor 1 MΩ",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 1000000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Разрядный резистор 1 МОм. Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "Bleeder resistor 1 MΩ. Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r50",
+    "ru": "Согласующий резистор 50 Ом",
+    "en": "Termination resistor 50 Ω",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 50.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Согласующий резистор 50 Ом. Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "Termination resistor 50 Ω. Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r75",
+    "ru": "Согласующий резистор 75 Ом",
+    "en": "Termination resistor 75 Ω",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 75.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Согласующий резистор 75 Ом. Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "Termination resistor 75 Ω. Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.rail33",
+    "ru": "Питание логики 3,3 В",
+    "en": "Logic supply 3.3 V",
+    "prefix": "V",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 3.3,
+    "unit": "V",
+    "model": "VoltageSource",
+    "symbol": "DC",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "U = Uset",
+    "doc_ru": "Питание логики 3,3 В. Идеальный источник. Первый полюс положителен при U > 0.",
+    "doc_en": "Logic supply 3.3 V. Ideal supply. The first terminal is positive for U > 0.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.cell15",
+    "ru": "Идеальный элемент 1,5 В",
+    "en": "Ideal cell 1.5 V",
+    "prefix": "V",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 1.5,
+    "unit": "V",
+    "model": "VoltageSource",
+    "symbol": "DC",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "U = Uset",
+    "doc_ru": "Идеальный элемент 1,5 В. Идеальный источник. Первый полюс положителен при U > 0.",
+    "doc_en": "Ideal cell 1.5 V. Ideal supply. The first terminal is positive for U > 0.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.c22p",
+    "ru": "Керамический конденсатор 22 пФ",
+    "en": "Ceramic capacitor 22 pF",
+    "prefix": "C",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 2.2e-11,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C",
+    "package": "Disc",
+    "limits": [
+      50,
+      0.1,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Керамический конденсатор 22 пФ. Неполярный. Идеальная ёмкость без ESR и зависимости от напряжения.",
+    "doc_en": "Ceramic capacitor 22 pF. Non-polarized. Ideal capacitance with no ESR or voltage dependence.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.c10u",
+    "ru": "Электролит 10 мкФ",
+    "en": "Electrolytic capacitor 10 µF",
+    "prefix": "CE",
+    "category": "Passive",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 1e-05,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C+",
+    "package": "Electrolytic",
+    "limits": [
+      16.0,
+      0.5,
+      0.3
+    ],
+    "dimensions_mm": [
+      8,
+      8,
+      12
+    ],
+    "material": "Al / polymer",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Электролит 10 мкФ. Полоса отмечает минус. Обратная полярность вызывает предупреждение. В DC разомкнут.",
+    "doc_en": "Electrolytic capacitor 10 µF. Stripe marks negative. Reverse bias raises a warning. Open in DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.l100u",
+    "ru": "Катушка 100 мкГн",
+    "en": "Inductor 100 µH",
+    "prefix": "L",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 0.0001,
+    "unit": "H",
+    "model": "Inductor",
+    "symbol": "L",
+    "package": "Coil",
+    "limits": [
+      24.0,
+      0.5,
+      0.5
+    ],
+    "dimensions_mm": [
+      12,
+      6,
+      6
+    ],
+    "material": "Cu / ferrite",
+    "formula": "U = L dI/dt",
+    "doc_ru": "Катушка 100 мкГн. Идеальная катушка. В DC моделируется ветвью с нулевым напряжением.",
+    "doc_en": "Inductor 100 µH. Ideal coil represented by a zero-voltage branch at DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
   }
 ]
