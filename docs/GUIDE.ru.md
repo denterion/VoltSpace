@@ -1,14 +1,14 @@
-# VoltSpace · руководство по версии 0.1.0-alpha.4
+# VoltSpace · руководство по версии 0.1.0-alpha.5
 
 [На главную](../README.ru.md)
 
 ## Установка Alpha
 
-[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.4/VoltSpace-0.1.0-alpha.4-windows-x64-setup.exe) · [Linux из Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1)
+[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.5/VoltSpace-0.1.0-alpha.5-windows-x64-setup.exe) · [Linux из Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1)
 
-После штатного выхода нажмите **Открыть прошлые вкладки** на стартовом экране, чтобы вернуться к сохранённым проектам. Откроется до десяти файлов из той же рабочей папки.
+После штатного выхода нажмите **Открыть прошлые вкладки** на стартовом экране, чтобы вернуться к сохранённым проектам. Откроется до десяти файлов из той же рабочей папки. Пока идёт загрузка, в окне видны имя файла и число обработанных проектов. Нажмите **Esc** или **Отмена**, чтобы вернуться на стартовый экран. Вкладки добавляются только после обработки всей группы.
 
-В Alpha 4 для Windows есть вводный опыт с делителем. Повторить его можно через «Справка → Вводный инструктаж». В библиотеке доступны фильтр DC и поиск по нескольким словам, например `дроссель 2,2мГн`.
+В Alpha 5 для Windows есть вводный опыт с делителем. Повторить его можно через «Справка → Вводный инструктаж». В библиотеке доступны фильтр DC и поиск по нескольким словам, например `дроссель 2,2мГн`.
 
 Для [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage) разрешите исполнение файла командой `chmod +x VoltSpace-0.1.0-alpha.1-linux-x64.AppImage` и запустите его. Без FUSE используйте `./VoltSpace-0.1.0-alpha.1-linux-x64.AppImage --appimage-extract` и затем `./squashfs-root/AppRun`. Рабочий каталог этого варианта по умолчанию — `~/.local/share/voltspace`. Примеры и руководство доступны в распакованной папке.
 

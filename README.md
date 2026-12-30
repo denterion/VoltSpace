@@ -4,7 +4,7 @@
 
 **[Download](#download)** · [Documentation](book/src/SUMMARY.md) · [Getting Started](#getting-started) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Русский](README.ru.md)
 
-[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.4)
+[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.5)
 [![Build status](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-151D29)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024-151D29)](Cargo.toml)
@@ -47,16 +47,16 @@ Some parts have geometry only. SPICE and KiCad exchange cover subsets. Check res
 
 ## Download
 
-**[VoltSpace Windows 0.1.0-alpha.4](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.4)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.4/SHA256SUMS) · [Installation and platform checks](RELEASE_NOTES.md)
+**[VoltSpace Windows 0.1.0-alpha.5](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.5)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.5/SHA256SUMS) · [Installation and platform checks](RELEASE_NOTES.md)
 
-- **Windows x64 · 0.1.0-alpha.4** · [Portable ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.4/VoltSpace-0.1.0-alpha.4-windows-x64-portable.zip) / [Setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.4/VoltSpace-0.1.0-alpha.4-windows-x64-setup.exe). Vulkan or DirectX 12. Unsigned. Extract to a writable folder and run `VoltSpace.exe`, or install into an empty directory.
+- **Windows x64 · 0.1.0-alpha.5** · [Portable ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.5/VoltSpace-0.1.0-alpha.5-windows-x64-portable.zip) / [Setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.5/VoltSpace-0.1.0-alpha.5-windows-x64-setup.exe). Vulkan or DirectX 12. Unsigned. Extract to a writable folder and run `VoltSpace.exe`, or install into an empty directory.
 - **Linux x86-64 · 0.1.0-alpha.1 (experimental)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/SHA256SUMS) · [tar.gz](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz) / [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage). glibc ≥ 2.35, X11/XWayland, libxkbcommon-x11, Vulkan. Run `./voltspace` after extraction. Physical GPUs and direct FUSE mounting remain untested on Linux.
 
 Compare the file digest with SHA256SUMS using PowerShell’s `Get-FileHash` or Linux’s `sha256sum`. Save copies of bundled examples outside the install folder before uninstalling. Offline help lives in `manual/index.html`.
 
 ## Getting Started
 
-**First measurement.** In Windows Alpha 4, use **Help → First experiment** to replay the tutorial. In the editor, choose EN and open the voltage divider. With 9 V across 1 kΩ and 2 kΩ, expect 6 V at OUT. Change R2 to 1 kΩ, apply and rerun DC. Did OUT fall to 4.5 V? Try the [eight examples](assets/examples/alpha) with the [experiment guide](book/src/labs.md).
+**First measurement.** In Windows Alpha 5, use **Help → First experiment** to replay the tutorial. In the editor, choose EN and open the voltage divider. With 9 V across 1 kΩ and 2 kΩ, expect 6 V at OUT. Change R2 to 1 kΩ, apply and rerun DC. Did OUT fall to 4.5 V? Try the [eight examples](assets/examples/alpha) with the [experiment guide](book/src/labs.md).
 
 **From source.** Install [Rust and system dependencies](CONTRIBUTING.md#setup) first.
 
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Roadmap
 
-**Alpha 4 for Windows** restores saved tabs on request and improves 2D routing around node names and parallel wires. **Planned next** are clean Windows VM and scaling checks and a Linux package with the updated catalog. Longer term, the project aims to validate more device models and thermal profiles against measurements.
+**Alpha 5 for Windows** reopens saved tabs in the background. Press Esc to cancel the batch. Saved circuits open with simulation stopped. **Planned next** are clean Windows VM and scaling checks and a Linux package with the updated catalog. Longer term, the project aims to validate more device models and thermal profiles against measurements.
 
 [Roadmap](ROADMAP.md) · [Known issues](KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
 

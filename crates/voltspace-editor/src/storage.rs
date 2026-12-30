@@ -1,6 +1,10 @@
 //! Desktop resources are data, never code. History is separate from live solver output.
 use super::*;
 use serde::{Deserialize, Serialize};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, AtomicUsize, Ordering},
+};
 use std::{
     collections::BTreeMap,
     fs,
@@ -264,8 +268,7 @@ impl Document {
             results,
         } = pack;
         validate(&project, &session, &results)?;
-        let mut d = Self::open(project, file, t)?;
-        d.simulate(Mode::Stop, t);
+        let mut d = Self::with_mode(project, file, t, Mode::Stop)?;
         let a = session.prefs;
         d.analysis.restore(a.plan, results.analysis.clone());
         d.rack.span = a.span;
@@ -516,7 +519,19 @@ impl TabList {
     }
 }
 
+#[derive(Default)]
+struct LoadProgress {
+    done: AtomicUsize,
+    cancelled: AtomicBool,
+}
+
+struct Reopen {
+    progress: Arc<LoadProgress>,
+    worker: std::thread::JoinHandle<Vec<VsResult<Document>>>,
+}
+
 pub(super) struct Files {
+    reopening: Option<Reopen>,
     previous: TabList,
     track_tabs: bool,
     pub recent: Vec<String>,
@@ -526,6 +541,7 @@ pub(super) struct Files {
 impl Default for Files {
     fn default() -> Self {
         Self {
+            reopening: None,
             previous: TabList::default(),
             track_tabs: false,
             recent: vec![],
@@ -601,29 +617,109 @@ impl Editor {
     pub(super) fn previous_count(&self) -> usize {
         self.files.previous.names.len()
     }
+    pub(super) fn reopening(&self) -> bool {
+        self.files.reopening.is_some()
+    }
+
     pub(super) fn reopen_tabs(&mut self, dir: &Path) {
+        if self.reopening() || self.previous_count() == 0 {
+            return;
+        }
+        let names = self.files.previous.names.clone();
+        let dir = dir.to_owned();
+        let t = self.t();
+        let progress = Arc::new(LoadProgress::default());
+        let status = progress.clone();
+        let task = std::thread::Builder::new()
+            .name("voltspace-reopen".into())
+            .spawn(move || {
+                let _span = tracing::info_span!("reopen_tabs", count = names.len()).entered();
+                let mut results = Vec::with_capacity(names.len());
+                for name in names {
+                    if status.cancelled.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let path = dir.join(format!("{name}.voltspace"));
+                    results.push(Self::read_pack(&path, name, false, t));
+                    status.done.store(results.len(), Ordering::Relaxed);
+                }
+                results
+            });
+        match task {
+            Ok(worker) => self.files.reopening = Some(Reopen { progress, worker }),
+            Err(e) => self.doc_mut().report(e),
+        }
+    }
+
+    pub(super) fn reopen_dialog(&mut self, ctx: &Context) {
+        let Some(job) = &self.files.reopening else {
+            return;
+        };
+        let done = job.progress.done.load(Ordering::Relaxed);
+        let total = self.previous_count();
+        let en = self.settings.english;
+        let cancel = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        Modal::new("reopening".into()).show(ctx, |ui| {
+            ui.set_width(300.);
+            ui.strong(if en {
+                "Opening projects"
+            } else {
+                "Открытие проектов"
+            });
+            ui.add(ProgressBar::new(done as f32 / total as f32).text(format!("{done} / {total}")));
+            if let Some(name) = self.files.previous.names.get(done) {
+                ui.add(Label::new(format!("{name}.voltspace")).truncate());
+            }
+            if job.progress.cancelled.load(Ordering::Relaxed) {
+                ui.label(if en {
+                    "Cancelling…"
+                } else {
+                    "Отмена…"
+                });
+            } else if ui.button(self.t().cancel).clicked() || cancel {
+                job.progress.cancelled.store(true, Ordering::Relaxed);
+            }
+        });
+        self.poll_reopen();
+        ctx.request_repaint_after(Duration::from_millis(32));
+    }
+
+    // Only the UI thread publishes the completed batch. Cancellation wins
+    // even if the worker has already returned before this frame.
+    fn poll_reopen(&mut self) {
+        let Some(job) = self.files.reopening.take_if(|job| job.worker.is_finished()) else {
+            return;
+        };
+        let results = job.worker.join();
+        if job.progress.cancelled.load(Ordering::Relaxed) {
+            return;
+        }
+        let Ok(results) = results else {
+            let error = if self.settings.english {
+                "Project loading failed"
+            } else {
+                "Сбой загрузки проектов"
+            };
+            self.doc_mut().report(error);
+            return;
+        };
+        let first = self.tabs.len();
         let mut selected = None;
         let mut errors = Vec::new();
-        let mut first = None;
-        for name in &self.files.previous.names {
-            let path = dir.join(format!("{name}.voltspace"));
-            let index = match self.read_pack(&path, name.clone(), false) {
-                Ok(d) => {
+        for (name, result) in self.files.previous.names.iter().zip(results) {
+            match result {
+                Ok(mut d) => {
+                    if Some(name) == self.files.previous.active.as_ref() {
+                        selected = Some(self.tabs.len());
+                    }
+                    d.library = self.doc().library.clone();
                     self.tabs.push(d);
-                    self.tabs.len() - 1
                 }
-                Err(e) => {
-                    errors.push(format!("{name}.voltspace · {e}"));
-                    continue;
-                }
-            };
-            first.get_or_insert(index);
-            if Some(name) == self.files.previous.active.as_ref() {
-                selected = Some(index);
+                Err(e) => errors.push(format!("{name}.voltspace · {e}")),
             }
         }
-        if let Some(i) = selected.or(first) {
-            self.active = i;
+        if self.tabs.len() > first {
+            self.active = selected.unwrap_or(first);
             self.files.track_tabs = true;
         }
         if !errors.is_empty() {
@@ -681,16 +777,16 @@ impl Editor {
             }
         }
     }
-    fn read_pack(&self, path: &Path, name: String, restore: bool) -> VsResult<Document> {
-        let mut d = Document::unpack(Pack::load(path)?, name, self.t())?;
-        d.library = self.doc().library.clone();
+    fn read_pack(path: &Path, name: String, restore: bool, t: Words) -> VsResult<Document> {
+        let mut d = Document::unpack(Pack::load(path)?, name, t)?;
         d.storage.restored = restore;
         d.storage.local = !restore;
         Ok(d)
     }
     pub(super) fn load_pack(&mut self, path: &Path, restore: bool) {
-        match self.read_pack(path, self.filename.clone(), restore) {
-            Ok(d) => {
+        match Self::read_pack(path, self.filename.clone(), restore, self.t()) {
+            Ok(mut d) => {
+                d.library = self.doc().library.clone();
                 self.tabs.push(d);
                 self.active = self.tabs.len() - 1;
                 if !restore {
@@ -784,6 +880,14 @@ mod tests {
     fn temporary() -> PathBuf {
         std::env::temp_dir().join(format!("vs-test-{}.voltspace", Object::new_v4()))
     }
+    fn await_batch(e: &mut Editor) {
+        let start = Instant::now();
+        while e.reopening() {
+            e.poll_reopen();
+            assert!(start.elapsed() < Duration::from_secs(10));
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
     #[test]
     fn previous_tabs_roundtrip_and_partial_recovery() {
         let dir = temporary();
@@ -808,6 +912,8 @@ mod tests {
         fs::write(dir.join("broken.voltspace"), b"broken").unwrap();
         fresh.start_page(true).unwrap();
         fresh.reopen_tabs(&dir);
+        assert_eq!(fresh.tabs.len(), 1);
+        await_batch(&mut fresh);
         fresh.leave_start();
         assert_eq!(
             fresh
@@ -830,6 +936,7 @@ mod tests {
         fallback.files.previous = TabList::read(&index).unwrap();
         fallback.files.previous.active = Some("missing".into());
         fallback.reopen_tabs(&dir);
+        await_batch(&mut fallback);
         assert_eq!(fallback.doc().file, "first");
         fresh.close(0, false);
         fresh.save_tabs(&index).unwrap();
@@ -843,6 +950,68 @@ mod tests {
             fs::remove_file(dir.join(name)).unwrap();
         }
         fs::remove_dir(dir).unwrap();
+    }
+    #[test]
+    fn escape_discards_finished_batch_and_retry_works() {
+        let mut e = editor();
+        let path = temporary();
+        e.doc().bundle().unwrap().save(&path).unwrap();
+        let name = path.file_stem().unwrap().to_str().unwrap().to_owned();
+        let dir = path.parent().unwrap();
+        e.files.previous.names = vec![name.clone()];
+        e.start_page(true).unwrap();
+        e.reopen_tabs(dir);
+        let worker = &e.files.reopening.as_ref().unwrap().worker;
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !worker.is_finished() {
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(
+            e.files
+                .reopening
+                .as_ref()
+                .unwrap()
+                .progress
+                .done
+                .load(Ordering::Relaxed),
+            1
+        );
+        let ctx = Context::default();
+        let mut input = RawInput::default();
+        input.events.push(bevy_egui::egui::Event::Key {
+            key: Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        });
+        let mut output = ctx.run_ui(input, |ui| e.start_screen(ui.ctx()));
+        output.textures_delta.clear();
+        assert!(e.start.is_some() && !e.reopening() && !e.files.track_tabs);
+        assert_eq!(e.tabs.len(), 1);
+        e.reopen_tabs(dir);
+        await_batch(&mut e);
+        assert_eq!(e.tabs.len(), 2);
+        assert_eq!(e.doc().file, name);
+        fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn failed_batch_keeps_start_and_session() {
+        let mut e = editor();
+        e.start_page(true).unwrap();
+        e.files.previous.names = vec!["absent".into()];
+        e.reopen_tabs(&temporary());
+        let worker = e.files.reopening.as_ref().unwrap().worker.thread().id();
+        e.reopen_tabs(&temporary());
+        assert_eq!(
+            worker,
+            e.files.reopening.as_ref().unwrap().worker.thread().id()
+        );
+        await_batch(&mut e);
+        assert!(e.start.is_some() && !e.files.track_tabs);
+        assert!(e.doc().error.as_ref().unwrap().contains("absent.voltspace"));
+        assert_eq!(e.tabs.len(), 1);
     }
     #[test]
     fn previous_tabs_reject_invalid_entries() {

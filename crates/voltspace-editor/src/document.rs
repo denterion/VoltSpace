@@ -94,6 +94,15 @@ pub(super) struct Document {
 
 impl Document {
     pub fn open(project: Project, file: String, t: Words) -> VsResult<Self> {
+        Self::with_mode(project, file, t, Mode::Run)
+    }
+
+    pub(super) fn with_mode(
+        project: Project,
+        file: String,
+        t: Words,
+        mode: Mode,
+    ) -> VsResult<Self> {
         let mut project = project;
         project.validate()?;
         project.set_sheet(project.schematic()?);
@@ -117,7 +126,7 @@ impl Document {
             selected: None,
             value: String::new(),
             tag: String::new(),
-            mode: Mode::Run,
+            mode,
             canvas: Canvas::default(),
             wire_preview: Default::default(),
             zoom: 1.,
@@ -135,10 +144,16 @@ impl Document {
             rack: Default::default(),
             analysis: Default::default(),
         };
-        d.solve();
+        if mode == Mode::Run {
+            d.solve();
+        }
         d.select(initial);
         d.baseline();
-        d.note(t.ready);
+        d.note(if mode == Mode::Stop {
+            t.stopped
+        } else {
+            t.ready
+        });
         Ok(d)
     }
     pub fn multipart(&self) -> bool {

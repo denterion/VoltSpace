@@ -396,7 +396,9 @@ impl Editor {
     fn frame(&mut self, ctx: &Context, view: &mut View) {
         self.style(ctx);
         let previous = self.tabs.len();
-        self.drop_project(ctx);
+        if !self.reopening() {
+            self.drop_project(ctx);
+        }
         self.autosave();
         if self.start.is_some() {
             view.scene = None;

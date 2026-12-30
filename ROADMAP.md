@@ -2,7 +2,9 @@
 
 ## Public alpha
 
-Alpha 4 for Windows adds opt-in tab restoration and wire spacing on 2D sheets. Next steps include background loading for multiple documents and checking dense layouts with buses.
+Alpha 5 reopens saved tabs on a background worker with progress and cancellation. Next steps include moving individual archive loads off the UI thread and checking dense layouts with buses.
+
+Alpha 4 for Windows adds opt-in tab restoration and wire spacing on 2D sheets.
 
 Alpha 3 brings wire previews, obstacle routing and more reliable instrument readings to Windows. Bevy still uses wgpu 30. The shader tests also check wgpu 31. A change to the runtime backend will require a compatible Bevy version and graphical regression checks.
 
@@ -20,7 +22,7 @@ Alpha 2 adds a bilingual Windows offline installer with a 1.5 GB installation bu
 
 После Alpha 2 исправлены вычисления RMS, обработка недопустимых записей и измерения между отсчётами. FFT перенесена в фоновый захват. Проверены частотомер при детерминированной помехе и формирование CSV по кликам в egui. Следующий этап для приборов — проверить фазу при джиттере, запись CSV в каталог с ограничениями доступа и время кадра при нескольких анализаторах.
 
-1. **Редактор** — для отдельных проводов реализованы предпросмотр при наведении на вывод, обход символов и контактов, учёт обозначений и номиналов. После Alpha 3 добавлен обход меток узлов и разделение параллельных участков. Стартовый экран позволяет повторно открыть сохранённые вкладки. Далее нужны проверка плотных схем с шинами, системный выбор файла, фоновая загрузка набора проектов и проверка клавиатурной доступности.
+1. **Редактор** — для отдельных проводов реализованы предпросмотр при наведении на вывод, обход символов и контактов, учёт обозначений и номиналов. После Alpha 3 добавлен обход меток узлов и разделение параллельных участков. Стартовый экран позволяет повторно открыть сохранённые вкладки в фоне с отменой через Esc. Далее нужны проверка плотных схем с шинами, системный выбор файла, фоновая загрузка отдельных архивов и проверка клавиатурной доступности.
 2. **Численное ядро** — оценка обусловленности, профилирование символического разложения, проверка нелинейного AC на дополнительных рабочих точках, сравнение при коммутации и расширение диалекта SPICE.
 3. **Динамика** — многоканальные записи, сохранение трасс на диск, обработка идеализированных импульсов при коммутации.
 4. **Нелинейные элементы и AC** — верификация MOSFET, температурные параметры диодов, частотно-зависимые паразитные параметры.

@@ -113,7 +113,8 @@ impl Editor {
         let mut open = false;
         let mut lab = false;
         let mut divider = false;
-        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+        let loading = self.reopening();
+        if !loading && ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.dialog.take().is_none() {
                 if page.guide {
                     page.guide = false
@@ -123,7 +124,7 @@ impl Editor {
                     resume = true
                 }
             }
-        } else if self.dialog.is_none() {
+        } else if !loading && self.dialog.is_none() {
             new = ctx.input(|i| i.modifiers.command && i.key_pressed(Key::N));
             open = ctx.input(|i| i.modifiers.command && i.key_pressed(Key::O));
             if ctx.input(|i| i.key_pressed(Key::F1)) {
@@ -137,6 +138,9 @@ impl Editor {
                 .layer_id(LayerId::background())
                 .max_rect(ctx.viewport_rect()),
         );
+        if loading {
+            root.disable();
+        }
         let screen = root.max_rect();
         root.painter().rect_filled(screen, 0, p.bg);
         let width = (screen.width() * 0.25).clamp(265., 355.);
@@ -500,7 +504,11 @@ impl Editor {
             self.laboratory_library();
             resume = true;
         }
-        self.modal(ctx);
+        if self.reopening() {
+            self.reopen_dialog(ctx);
+        } else {
+            self.modal(ctx);
+        }
         if !resume {
             self.start = Some(page);
         }

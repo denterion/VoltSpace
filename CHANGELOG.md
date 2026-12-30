@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.5 · Background tab loading
+
+- Reopen previous tabs on a background worker with a file counter, current filename and cancellation via Escape or the Cancel button.
+- Discard the whole pending batch on cancellation. Report unreadable files while keeping valid projects on completion.
+- Open saved archives stopped without running a DC solve during document creation.
+
 ## 0.1.0-alpha.4 · Workspace and wire spacing
 
 - Reopen up to ten local projects from the welcome screen, retaining tab order and the active file. Missing or invalid projects are reported individually.
