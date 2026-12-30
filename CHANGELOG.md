@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.13 · Guided jumper repair
+
+- Follow physical nets across jumpers. Hover a socket to see connected holes, including paths around strip cuts.
+- Repair a broken supply rail in a new editable lab. The board can suggest free sockets for reconnecting matching schematic nets. Wiring different nets triggers an advisory.
+- Localized assembly diagnostics in Russian and English. Limited the pin hit radius on dense boards to avoid selecting a pin from an adjacent socket.
+
 ## 0.1.0-alpha.12 · Split power rails and tri-state inverters
 
 - Choose a split-rail 830 board or rail-free 300 and 630 boards. The existing 830 profile retains continuous rails.

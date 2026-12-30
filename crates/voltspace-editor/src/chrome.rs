@@ -404,6 +404,19 @@ impl Editor {
             if item(
                 ui,
                 if self.settings.english {
+                    "Repair a broken supply rail"
+                } else {
+                    "Практикум · восстановить питание"
+                },
+                "",
+                true,
+            ) && let Err(e) = self.repair_demo()
+            {
+                self.doc_mut().report(e);
+            }
+            if item(
+                ui,
+                if self.settings.english {
                     "830 · split power rails"
                 } else {
                     "830 · раздельные шины питания"

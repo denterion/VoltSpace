@@ -65,6 +65,9 @@ fn main() -> Result {
             editor.mounting_demo(pcb)?;
         }
     }
+    if std::env::args().any(|a| a == "--repair") {
+        editor.repair_demo()?;
+    }
     if std::env::args().any(|a| a == "--rails") {
         editor.rails_demo()?;
     }

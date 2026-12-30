@@ -1149,6 +1149,58 @@ fn thermal_lab_cooling_pause_reset_and_ideal_mode() {
 }
 
 #[test]
+fn repair_hints_separate_physical_and_schematic_nets() {
+    use voltspace_project::board::{PITCH, RouteHint::*};
+    let mut e = editor();
+    e.repair_demo().unwrap();
+    let p = e.doc().session.project();
+    let b = p.layout.board.as_ref().unwrap();
+    let r = b.inspect(p).unwrap();
+    let pt = |x, y| [x * PITCH, y * PITCH];
+    let a = pt(29, 1);
+    let b_end = pt(31, 1);
+    assert_eq!(r.suggest_bridge(), Some([a, b_end]));
+    assert_eq!(r.route_hint(Some(a), pt(1, 2)), Some(Conflict));
+    assert_eq!(r.route_hint(Some(a), pt(2, 1)), Some(Connected));
+    assert_eq!(r.route_hint(Some(a), pt(23, 1)), Some(Occupied));
+    assert_eq!(r.route_hint(Some(a), pt(37, 6)), Some(Occupied));
+    assert_eq!(r.route_hint(Some(a), pt(37, 8)), Some(Repair));
+    assert_eq!(r.route_hint(Some(a), pt(37, 11)), Some(Free));
+    assert_eq!(r.repair_targets(a).count(), 27);
+    assert_eq!(r.connected_holes(a).count(), 25);
+    assert_eq!(r.connected_holes(b_end).count(), 30);
+    assert_eq!(r.connected_holes(pt(1, 2)).count(), 55);
+    assert!(r.connected_holes(pt(1, 2)).any(|hole| hole == pt(47, 7)));
+    assert_eq!(b.tracks.len(), 3);
+}
+
+#[test]
+fn repair_pointer_skips_occupied_and_restores_power() {
+    let mut screen = Screen::new();
+    screen.editor.repair_demo().unwrap();
+    screen.frame(vec![]);
+    screen.frame(vec![]);
+    let before = screen.editor.doc().session.project().clone();
+    screen.click(185., 140.); // Cancel the initial suggestion
+    screen.click(170., 403.); // Suggest jumper from the DRC panel
+    assert_eq!(screen.editor.doc().session.project(), &before);
+    screen.click(796., 292.); // Column 37 already holds a jumper
+    assert_eq!(screen.editor.doc().session.project(), &before);
+    screen.click(723., 292.); // Column 31
+    let p = screen.editor.doc().session.project();
+    let board = p.layout.board.as_ref().unwrap();
+    assert_eq!(p.circuit, before.circuit);
+    assert_eq!(board.tracks.len(), 4);
+    let r = board.inspect(p).unwrap();
+    assert!(r.issues.is_empty());
+    assert!(r.suggest_bridge().is_none());
+    assert_eq!(r.connected_holes(board.tracks[3].a).count(), 55);
+    let (c, cfg) = board.assembled(p).unwrap();
+    let v = voltspace_solver::solve(&c, cfg).unwrap().volts[&c.components[2].nodes()[0]];
+    assert!((v - 6.).abs() < 1e-10);
+}
+
+#[test]
 fn split_rail_pointer_removes_and_restores_supply() {
     let mut screen = Screen::new();
     screen.editor.rails_demo().unwrap();

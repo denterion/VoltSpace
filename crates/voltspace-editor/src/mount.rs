@@ -1,5 +1,5 @@
 use super::*;
-use voltspace_project::board::{Board, Kind, PITCH, Pad, Point, Report, Track};
+use voltspace_project::board::{Board, Kind, PITCH, Pad, Point, Report, RouteHint, Track};
 #[derive(Clone, Copy, PartialEq, Default)]
 enum Action {
     #[default]
@@ -111,6 +111,12 @@ impl Editor {
         Ok(())
     }
     pub fn rails_demo(&mut self) -> VsResult<()> {
+        self.rail_divider(false)
+    }
+    pub fn repair_demo(&mut self) -> VsResult<()> {
+        self.rail_divider(true)
+    }
+    fn rail_divider(&mut self, repair: bool) -> VsResult<()> {
         let mut p = voltspace_labs::divider()?;
         let mut b = Board::new(Kind::Split830);
         let grid = |x, y| [x * PITCH, y * PITCH];
@@ -134,10 +140,25 @@ impl Editor {
                 width: 50,
             });
         }
+        let bridge = if repair {
+            b.tracks.pop();
+            Some(
+                b.inspect(&p)?
+                    .suggest_bridge()
+                    .ok_or(voltspace_core::Error::Invalid("rail divider"))?,
+            )
+        } else {
+            None
+        };
         p.set_board(b)?;
         self.next += 1;
         self.open(Ok(p), format!("rails-{}", self.next));
-        self.doc_mut().mount.open = true;
+        let m = &mut self.doc_mut().mount;
+        m.open = true;
+        if let Some([from, _]) = bridge {
+            m.tool = Action::Route;
+            m.pending = Some(from);
+        }
         Ok(())
     }
     pub fn mounting_demo(&mut self, pcb: bool) -> VsResult<()> {
@@ -542,8 +563,21 @@ impl Document {
                                         Err(e) => m.message = e.to_string(),
                                     }
                                 }
+                                if !pcb && !report.opens.is_empty()
+                                    && ui.button(tr("Подсказать перемычку","Suggest jumper"))
+                                        .on_hover_text(tr("Выбрать начало для устранения обрыва","Pick a free start for an open net")).clicked()
+                                {
+                                    m.message.clear();
+                                    if let Some([from,_])=report.suggest_bridge() {
+                                        m.preview=false;
+                                        m.tool=Action::Route;
+                                        m.pending=Some(from);
+                                    } else {
+                                        m.message=tr("Нет свободной пары. Проверьте замыкания и занятые гнёзда.","No free pair. Check shorts and occupied sockets.").into();
+                                    }
+                                }
                                 for issue in &report.issues {
-                                    ui.monospace(issue);
+                                    ui.monospace(issue_text(issue,en));
                                 }
                             }
                         }
@@ -553,6 +587,12 @@ impl Document {
                 ui.vertical(|ui|{
  let tip=if m.preview{
  tr("3D · ЛКМ — вращение, колесо — масштаб","3D · drag to orbit, wheel to zoom")
+ }else if !pcb && m.tool==Action::Route {
+ if m.pending.is_some() {
+ tr("Кольца — исходная сеть · квадраты — варианты соединения по схеме · ПКМ — отмена","Rings mark the source net · squares mark matching sockets · right click cancels")
+ } else {
+ tr("Выберите свободное гнездо. Кольца показывают соединённые контакты.","Select a free socket. Rings show connected contacts.")
+ }
  }else if m.tool==Action::Cut{
  tr("Щёлкните между отверстиями, чтобы разрезать полосу. Повторный щелчок восстановит медь.","Click between holes to cut a strip. Click the gap again to restore copper.")
  }else{
@@ -560,7 +600,7 @@ impl Document {
  "Click to edit  ·  right click to cancel  ·  middle drag to pan  ·  wheel to zoom")
  };
  ui.small(tip);
- if !changed{changed=m.canvas(ui,p,&mut b,selection);}
+ if !changed{changed=m.canvas(ui,p,&mut b,selection,en);}
  });
             };
             ui.horizontal_top(body);
@@ -584,6 +624,26 @@ impl Document {
         }
     }
 }
+fn issue_text(issue: &str, en: bool) -> String {
+    if !en {
+        for (code, ru) in [
+            ("OPEN ", "Обрыв"),
+            ("SHORT ", "Замыкание"),
+            ("UNPLACED ", "Не установлен"),
+            ("ISLAND ", "Без подключения"),
+            ("DRILL / RING ", "Сверление / кольцо"),
+            ("WIDTH ", "Ширина"),
+            ("EDGE ", "Край"),
+            ("PAD OVERLAP ", "Перекрытие площадок"),
+            ("CLEARANCE ", "Зазор"),
+        ] {
+            if let Some(detail) = issue.strip_prefix(code) {
+                return format!("{ru} · {detail}");
+            }
+        }
+    }
+    issue.to_owned()
+}
 impl Mount {
     fn canvas(
         &mut self,
@@ -591,6 +651,7 @@ impl Mount {
         p: &Project,
         b: &mut Board,
         selected: Option<Object>,
+        en: bool,
     ) -> bool {
         let (r, g) = ui.allocate_painter(
             ui.available_size().max(vec2(300., 220.)),
@@ -912,6 +973,28 @@ impl Mount {
         if self.preview {
             return false;
         }
+        let tr = |ru, english| if en { english } else { ru };
+        let report = self.check.as_ref().and_then(|result| result.as_ref().ok());
+        let ring = (PITCH as f32 * scale * 0.34).clamp(2.5, 10.);
+        let highlight = |report: &Report, pt, color| {
+            for other in report.connected_holes(pt) {
+                g.circle_stroke(flat(other), ring, Stroke::new(1.7, color));
+            }
+        };
+        if !pcb && let (Some(a), Some(report)) = (self.pending, report) {
+            highlight(report, a, rgb(141, 65, 8));
+            for target in report.repair_targets(a) {
+                let box_rect = Rect::from_center_size(flat(target), Vec2::splat(2. * ring));
+                g.rect_stroke(
+                    box_rect,
+                    0.,
+                    Stroke::new(1.8, rgb(0, 104, 75)),
+                    StrokeKind::Middle,
+                );
+            }
+            g.circle_filled(flat(a), ring + 1., ink);
+            g.circle_filled(flat(a), ring, gold);
+        }
         let Some(pos) = r.hover_pos() else {
             return false;
         };
@@ -941,9 +1024,13 @@ impl Mount {
         let step = if pcb { 50. } else { PITCH as f32 };
         let snap = |v: f32| ((v / step).round() * step) as i32;
         let mut pt = [snap(delta.x), snap(delta.y)];
-        if !pcb && let Some(group) = b.group(pt) {
-            for other in b.holes().filter(|&p| b.group(p) == Some(group)) {
-                g.circle_stroke(flat(other), 72. * scale, Stroke::new(1.7, rgb(0, 141, 118)));
+        let hint = report.and_then(|report| report.route_hint(self.pending, pt));
+        if !pcb
+            && let Some(report) = report
+            && hint.is_some()
+        {
+            if self.pending.is_none() {
+                highlight(report, pt, rgb(0, 111, 100));
             }
             if let Some(name) = b.kind.header(pt[0] / PITCH, pt[1] >= 14 * PITCH) {
                 let text = if b.kind.pi_header() {
@@ -959,7 +1046,11 @@ impl Mount {
             }
         }
         let mut hit = None;
-        let mut best = 12.;
+        let mut best = if pcb {
+            12.
+        } else {
+            (scale * PITCH as f32 * 0.5).min(12.)
+        };
         for (id, pads) in &b.parts {
             for (i, pad) in pads.iter().enumerate() {
                 let dist = flat(pad.at).distance(pos);
@@ -1012,8 +1103,33 @@ impl Mount {
             );
         };
         mark(pt);
+        let mut wire_color = gold;
+        if !pcb && self.tool == Action::Route {
+            use RouteHint::*;
+            let (msg, color) = match hint {
+                Some(Occupied) => (tr("Занято", "Occupied"), rgb(255, 132, 113)),
+                Some(Conflict) => (
+                    tr("Разные сети по схеме", "Schematic mismatch"),
+                    rgb(255, 132, 113),
+                ),
+                Some(Connected) => (tr("Уже соединено", "Already connected"), gold),
+                Some(Repair) => (tr("Устранит обрыв", "Repairs open"), rgb(85, 228, 175)),
+                Some(Free) => (tr("Свободно", "Free"), cyan),
+                None => (tr("Вне гнезда", "No socket"), pale),
+            };
+            wire_color = color;
+            let at = rect.center_top() + vec2(0., 14.);
+            g.rect_filled(Rect::from_center_size(at, vec2(196., 22.)), 2., ink);
+            g.text(
+                at,
+                Align2::CENTER_CENTER,
+                msg,
+                FontId::proportional(13.),
+                color,
+            );
+        }
         if let Some(a) = self.pending {
-            line(flat(a), flat(pt), 2., gold)
+            line(flat(a), flat(pt), 2., wire_color)
         }
         let click = r.clicked();
         if !pcb && self.tool != Action::Remove && b.group(pt).is_none() {
@@ -1053,10 +1169,7 @@ impl Mount {
                 }
             }
             Action::Route if click => {
-                if !pcb
-                    && (b.parts.values().flatten().any(|pad| pad.at == pt)
-                        || b.tracks.iter().any(|t| t.a == pt || t.b == pt))
-                {
+                if !pcb && matches!(hint, None | Some(RouteHint::Occupied)) {
                     return false;
                 }
                 if let Some(a) = self.pending.take() {
@@ -1105,4 +1218,19 @@ impl Mount {
         }
         false
     }
+}
+
+#[cfg(test)]
+#[test]
+fn diagnostic_language_preserves_labels() {
+    for (code, ru) in [
+        ("SHORT", "Замыкание"),
+        ("OPEN", "Обрыв"),
+        ("ISLAND", "Без подключения"),
+    ] {
+        let issue = format!("{code} R1.1 ↔ V1.1");
+        assert_eq!(issue_text(&issue, true), issue);
+        assert_eq!(issue_text(&issue, false), format!("{ru} · R1.1 ↔ V1.1"));
+    }
+    assert_eq!(issue_text("OTHER R2.1", false), "OTHER R2.1");
 }

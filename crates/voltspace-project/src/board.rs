@@ -383,13 +383,79 @@ impl Board {
 pub trait ParasiticExtractor {
     fn extract(&self, ideal: &Circuit, layout: &Board) -> Result<Circuit>;
 }
+/// Advisory only. A schematic mismatch is allowed in a physical experiment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteHint {
+    Occupied,
+    Connected,
+    Repair,
+    Conflict,
+    Free,
+}
+
 #[derive(Default, Debug)]
 pub struct Report {
+    // Snapshot of the same disjoint sets as the DRC. Also includes empty sockets.
+    sockets: BTreeMap<Point, usize>,
+    occupied: BTreeSet<Point>,
+    expected: BTreeMap<usize, BTreeSet<Id>>,
     pub issues: Vec<String>,
     contacts: BTreeMap<Id, usize>,
     /// Extra physical joins between distinct schematic nets. Never silently commit.
     pub joins: Vec<[Id; 2]>,
     pub opens: Vec<[Point; 2]>,
+}
+fn distance_squared(a: Point, b: Point) -> i64 {
+    i64::from(a[0] - b[0]).pow(2) + i64::from(a[1] - b[1]).pow(2)
+}
+impl Report {
+    /// All holes on the same physical conductor, including paths through jumpers.
+    pub fn connected_holes(&self, at: Point) -> impl Iterator<Item = Point> + '_ {
+        let start = self.sockets.get(&at);
+        self.sockets
+            .iter()
+            .filter_map(move |(&pt, id)| (Some(id) == start).then_some(pt))
+    }
+    /// Free targets that reconnect a split schematic net without a known short.
+    pub fn repair_targets(&self, from: Point) -> impl Iterator<Item = Point> + '_ {
+        self.sockets
+            .keys()
+            .copied()
+            .filter(move |&pt| self.route_hint(Some(from), pt) == Some(RouteHint::Repair))
+    }
+    /// Choose a short available bridge for the first repairable open.
+    /// This is a suggestion, not a change to the board or the schematic.
+    pub fn suggest_bridge(&self) -> Option<[Point; 2]> {
+        self.opens.iter().find_map(|&[a, b]| {
+            let from = self
+                .connected_holes(a)
+                .filter(|pt| !self.occupied.contains(pt))
+                .min_by_key(|pt| distance_squared(*pt, b))?;
+            let to = self
+                .connected_holes(b)
+                .filter(|&pt| self.route_hint(Some(from), pt) == Some(RouteHint::Repair))
+                .min_by_key(|pt| distance_squared(*pt, from))?;
+            Some([from, to])
+        })
+    }
+    /// Non-PCB boards only. Missing coordinates are not routing targets.
+    pub fn route_hint(&self, from: Option<Point>, to: Point) -> Option<RouteHint> {
+        use RouteHint::*;
+        let end = self.sockets.get(&to)?;
+        if self.occupied.contains(&to) {
+            return Some(Occupied);
+        }
+        let Some(from) = from else { return Some(Free) };
+        let start = self.sockets.get(&from)?;
+        if start == end {
+            return Some(Connected);
+        }
+        Some(match (self.expected.get(start), self.expected.get(end)) {
+            (Some(a), Some(b)) if a.len() == 1 && a == b => Repair,
+            (Some(_), Some(_)) => Conflict,
+            _ => Free,
+        })
+    }
 }
 struct Copper {
     a: Point,
@@ -554,6 +620,28 @@ impl Board {
                 }
             }
         }
+        if !pcb {
+            let mut next = shapes.len();
+            for hole in self.holes() {
+                let key = self.group(hole).unwrap();
+                let id = *groups.entry(key).or_insert_with(|| {
+                    let id = next;
+                    next += 1;
+                    id
+                });
+                report.sockets.insert(
+                    hole,
+                    if id < shapes.len() {
+                        root(&parent, id)
+                    } else {
+                        id
+                    },
+                );
+            }
+            report
+                .occupied
+                .extend(shapes.iter().flat_map(|s| [s.a, s.b]));
+        }
         let mut seen = BTreeMap::new();
         let mut by_net = BTreeMap::new();
         let mut physical = BTreeSet::new();
@@ -562,6 +650,9 @@ impl Board {
                 let r = root(&parent, i);
                 report.contacts.insert(*terminal, r);
                 let net = nets[node];
+                if !pcb {
+                    report.expected.entry(r).or_default().insert(net);
+                }
                 let (n, name) = seen.entry(r).or_insert((*node, label));
                 if nets[n] != net && physical.insert((r, net)) {
                     report.issues.push(format!("SHORT {name} ↔ {label}"));
@@ -753,6 +844,38 @@ mod tests {
         }
     }
 
+    #[test]
+    fn jumper_paths_ignore_crossings_and_follow_cuts() {
+        let pt = |x, y| [x * PITCH, y * PITCH];
+        let p = divider();
+        let mut b = Board::new(Kind::Strip16);
+        b.toggle_cut([3, 8]).unwrap();
+        for (a, end) in [((2, 3), (12, 7)), ((2, 7), (5, 11)), ((12, 3), (3, 5))] {
+            b.tracks.push(Track {
+                a: pt(a.0, a.1),
+                b: pt(end.0, end.1),
+                back: false,
+                width: 50,
+            });
+        }
+        let r = b.inspect(&p).unwrap();
+        let start = pt(1, 3);
+        assert_eq!(r.connected_holes(start).count(), 40);
+        assert!(r.connected_holes(start).any(|p| p == pt(16, 11)));
+        assert!(!r.connected_holes(start).any(|p| p == pt(16, 3)));
+        assert_eq!(r.route_hint(Some(start), pt(16, 3)), Some(RouteHint::Free));
+        assert_eq!(
+            r.route_hint(Some(start), pt(12, 7)),
+            Some(RouteHint::Occupied)
+        );
+        assert_eq!(
+            r.route_hint(Some(start), pt(6, 11)),
+            Some(RouteHint::Connected)
+        );
+        assert_eq!(r.route_hint(Some(start), pt(17, 1)), None);
+        b.toggle_cut([3, 8]).unwrap();
+        assert_eq!(b.inspect(&p).unwrap().connected_holes(start).count(), 64);
+    }
     #[test]
     fn segmented_and_bare_boards() {
         for (kind, count) in [
