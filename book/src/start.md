@@ -2,17 +2,17 @@
 
 <video controls preload="metadata" width="100%" src="voltspace-intro.mp4"></video>
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.11/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.12/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-**Alpha 11** · 134 catalog entries, 18 virtual instruments and 18 mounting profiles.
+**Alpha 12** · 138 catalog entries, 18 virtual instruments and 21 mounting profiles.
 
-- Open **Laboratory → Stripboard · resistor bypass**. Run **Assembly DC** and check R2 (6 V). Use **Cut** on the red gap in row 3 between holes 8 and 9. Run the check again. Continuous copper bypasses R1 and R2 now reads 9 V. Click the gap again to restore the cut.
-- Open **Laboratory → Open drain and pull-up**. Compare the 1 MHz clock and bus traces. The driver pulls low or releases the bus. A weak pull-up sets the released bus high.
-- The catalog also includes a pull-down, an open-source output and a tri-state buffer with active-low enable. Pulls model logic strength only. Projects with strip cuts require Alpha 11 or later.
+- Open **Laboratory → 830 · split power rails**. Run **Assembly DC** and check for 6 V across R2.
+- Choose **Remove** and click the upper short bridge between columns 29 and 31. Look for OPEN and run Assembly DC again. R2 now reads 0 V. Undo the removal and verify that the reading returns to 6 V.
+- The board menu also offers 300 and 630 contact layouts without power rails. Four new digital parts include two tri-state inverters, an open-drain buffer and an open-source inverter.
 
 Run the application from a writable folder with a graphics driver supporting Vulkan or DirectX 12. On Windows open VoltSpace.exe. On Linux start ./voltspace under X11 or XWayland. Select EN or RU at the top. Lesson text is in Russian.
 

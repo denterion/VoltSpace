@@ -1149,6 +1149,51 @@ fn thermal_lab_cooling_pause_reset_and_ideal_mode() {
 }
 
 #[test]
+fn split_rail_pointer_removes_and_restores_supply() {
+    let mut screen = Screen::new();
+    screen.editor.rails_demo().unwrap();
+    screen.frame(vec![]);
+    screen.frame(vec![]);
+    let board = |s: &Screen| {
+        s.editor
+            .doc()
+            .session
+            .project()
+            .layout
+            .board
+            .clone()
+            .unwrap()
+    };
+    let original = board(&screen);
+    screen.click(467., 114.); // Remove
+    screen.click(710., 292.); // Positive jumper, columns 29 to 31
+    let mut expected = original.clone();
+    expected.tracks.pop();
+    assert_eq!(board(&screen).tracks, expected.tracks);
+    screen.click(644., 114.); // Undo
+    assert_eq!(board(&screen), original);
+}
+
+#[test]
+fn split_rail_bridge_controls_divider() {
+    let mut e = editor();
+    e.rails_demo().unwrap();
+    let p = e.doc().session.project();
+    let mut b = p.layout.board.clone().unwrap();
+    let read = |b: &voltspace_project::board::Board| {
+        let (c, cfg) = b.assembled(p).unwrap();
+        voltspace_solver::solve(&c, cfg).unwrap().volts[&c.components[2].nodes()[0]]
+    };
+    assert!(b.inspect(p).unwrap().issues.is_empty());
+    assert!((read(&b) - 6.).abs() < 1e-10);
+    let bridge = b.tracks.pop().unwrap();
+    assert!(!b.inspect(p).unwrap().opens.is_empty());
+    assert!(read(&b).abs() < 1e-10);
+    b.tracks.push(bridge);
+    assert!((read(&b) - 6.).abs() < 1e-10);
+}
+
+#[test]
 fn strip_pointer_restores_and_cuts_copper() {
     let mut screen = Screen::new();
     screen.editor.strip_demo().unwrap();

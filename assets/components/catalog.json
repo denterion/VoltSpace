@@ -4481,5 +4481,139 @@
     "doc_en": "Drives D when EN_N is low.",
     "source": "VoltSpace · educational design 1",
     "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.tristate-not",
+    "ru": "Инвертор с разрешением",
+    "en": "Tri-state inverter",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "D",
+      "EN"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "!OE",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = EN ? !D : Z",
+    "doc_ru": "Инвертирует D при EN = 1. При EN = 0 выход отключён.",
+    "doc_en": "Drives inverted D when EN is high, otherwise releases the bus.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.tristate-not-low",
+    "ru": "Инвертор с активным нулём",
+    "en": "Active-low tri-state inverter",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "D",
+      "EN_N"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "!/OE",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = EN_N ? Z : !D",
+    "doc_ru": "Инвертирует D при EN_N = 0. При EN_N = 1 выход отключён.",
+    "doc_en": "Drives inverted D when EN_N is low, otherwise releases the bus.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.open-drain-buffer",
+    "ru": "Буфер с открытым стоком",
+    "en": "Open-drain buffer",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "ODB",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = A ? Z : 0",
+    "doc_ru": "При A = 0 тянет линию к нулю. При A = 1 отпускает её.",
+    "doc_en": "Sinks low for A = 0 and releases the line for A = 1.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.open-source-not",
+    "ru": "Инвертор с открытым истоком",
+    "en": "Open-source inverter",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "!OS",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = A ? Z : 1",
+    "doc_ru": "При A = 0 выдаёт единицу. При A = 1 отпускает линию.",
+    "doc_en": "Drives high for A = 0 and releases the line for A = 1.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
   }
 ]

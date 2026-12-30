@@ -404,6 +404,19 @@ impl Editor {
             if item(
                 ui,
                 if self.settings.english {
+                    "830 · split power rails"
+                } else {
+                    "830 · раздельные шины питания"
+                },
+                "",
+                true,
+            ) && let Err(e) = self.rails_demo()
+            {
+                self.doc_mut().report(e);
+            }
+            if item(
+                ui,
+                if self.settings.english {
                     "Stripboard · resistor bypass"
                 } else {
                     "Полосовая плата · шунтирование R1"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.12 · Split power rails and tri-state inverters
+
+- Choose a split-rail 830 board or rail-free 300 and 630 boards. The existing 830 profile retains continuous rails.
+- Diagnose a missing jumper with the editable 9 V divider. Assembly DC follows actual contacts.
+- Four additional digital output stages with high-impedance states. Corrected catalog coverage counts in the guide.
+
 ## 0.1.0-alpha.11 · Stripboard cuts and digital pulls
 
 - Cut and reconnect individual copper strips on both stripboard sizes. Assembly DC uses the resulting segments. Project storage and history preserve cuts.

@@ -60,7 +60,18 @@ fn teaching_parts_follow_their_dc_models() {
 }
 #[test]
 fn complete_catalog_roundtrip_and_blocking() {
-    assert_eq!(builtins().len(), 134);
+    assert_eq!(builtins().len(), 138);
+    assert_eq!(
+        builtins().iter().filter(|s| s.model.supported()).count(),
+        80
+    );
+    assert_eq!(
+        builtins()
+            .iter()
+            .filter(|s| s.category == voltspace_components::Category::Digital)
+            .count(),
+        55
+    );
     // The full library exceeds the 256-node project budget. Keep the
     // original 65-part stress case and round-trip additional presets too.
     for batch in builtins().chunks(65) {
@@ -198,7 +209,7 @@ fn contact_modes_and_dc_short() {
 #[test]
 fn expanded_logic_catalog_drives_real_nets() {
     use voltspace_solver::digital::{Settings, Stimulus, layout, simulate, truth_table};
-    for spec in &builtins()[95..117] {
+    for spec in builtins()[95..117].iter().chain(&builtins()[132..138]) {
         let mut p = Project::blank(spec.en.clone());
         scene::place_spec(&mut p, spec, [0.; 3]);
         let c = &p.circuit.components[0];

@@ -1,22 +1,22 @@
 ![VoltSpace — Open Source 2D/3D Circuit Simulator. See electricity. Understand physics.](assets/branding/banner.svg)
 
-**Первая цепь с нуля** · [Видеоурок, 1 мин 35 с](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.11/voltspace-intro.mp4). В приложении откройте «Справка → Видеоурок». Кнопка «Собрать самому» открывает новую схему 2D.
+**Первая цепь с нуля** · [Видеоурок, 1 мин 35 с](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.12/voltspace-intro.mp4). В приложении откройте «Справка → Видеоурок». Кнопка «Собрать самому» открывает новую схему 2D.
 
 1. Перетащите на поле источник постоянного напряжения 5 В и резистор 1 кОм. Оставьте промежуток между выводами.
 2. Нажмите W и соедините плюс V1 с первым выводом R1. Ещё два раза выберите W и соедините минус V1 и второй вывод R1 с одной точкой GND.
 3. Откройте «Инструменты → Измерительные приборы → Вольтметр». Выберите V DC, затем «Измерить на… → R1». Нажмите F5. На резисторе должно быть 5 В, ток через него составит 5 мА.
 
-**Alpha 11** · 134 позиции каталога, 18 виртуальных приборов и 18 профилей монтажа.
+**Alpha 12** · 138 позиций каталога, 18 виртуальных приборов и 21 профиль монтажа.
 
-- Откройте «Лаборатория → Полосовая плата · шунтирование R1». Нажмите «DC по монтажу» и проверьте напряжение на R2 (6 В). Инструментом «Разрез» щёлкните по красной отметке в третьем ряду между отверстиями 8 и 9. Повторите расчёт. Медь шунтирует R1, поэтому на R2 теперь 9 В. Ещё один щелчок вернёт разрез.
-- Откройте «Лаборатория → Открытый сток и подтяжка». Сравните на диаграмме сигнал генератора 1 МГц и состояние шины. Выход притягивает линию к нулю или отпускает её. На свободной линии подтяжка устанавливает единицу.
-- В каталог также добавлены подтяжка к нулю, выход с открытым истоком и трёхстабильный буфер с активным низким разрешением. Подтяжки моделируют только логические уровни. Для проектов с разрезами нужна Alpha 11 или новее.
+- В меню «Лаборатория» откройте «830 · раздельные шины питания». Нажмите «DC по монтажу». На R2 должно быть 6 В.
+- Выберите «Снять» и щёлкните по верхней короткой перемычке между столбцами 29 и 31. Найдите обрыв OPEN и повторите расчёт монтажа. На R2 теперь 0 В. Верните перемычку через «Отменить» и проверьте, что снова получили 6 В.
+- В меню плат доступны также модели на 300 и 630 контактов без шин. Для цифровых схем добавлены два трёхстабильных инвертора, буфер с открытым стоком и инвертор с открытым истоком.
 
 **Соберите электрическую цепь на принципиальной схеме, проложите провода в 3D и проверьте показания приборов без подключения к сети.**
 
 **[Скачать](#загрузка)** · [Документация](book/src/SUMMARY.md) · [Быстрый старт](#быстрый-старт) · [Как помочь](CONTRIBUTING.md) · [Планы](ROADMAP.md) · [English](README.md)
 
-[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.11)
+[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.12)
 [![Build status](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-151D29)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024-151D29)](Cargo.toml)
@@ -59,9 +59,9 @@
 
 ## Загрузка
 
-**[VoltSpace Windows 0.1.0-alpha.11](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.11)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.11/SHA256SUMS) · [Установка и проверка платформ](RELEASE_NOTES.md)
+**[VoltSpace Windows 0.1.0-alpha.12](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.12)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.12/SHA256SUMS) · [Установка и проверка платформ](RELEASE_NOTES.md)
 
-- **Windows x64 · 0.1.0-alpha.11** · [Переносной ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.11/VoltSpace-0.1.0-alpha.11-windows-x64-portable.zip) / [Установщик](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.11/VoltSpace-0.1.0-alpha.11-windows-x64-setup.exe). Vulkan или DirectX 12. Без цифровой подписи. Распакуйте в доступную для записи папку и запустите `VoltSpace.exe` или установите в пустой каталог.
+- **Windows x64 · 0.1.0-alpha.12** · [Переносной ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.12/VoltSpace-0.1.0-alpha.12-windows-x64-portable.zip) / [Установщик](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.12/VoltSpace-0.1.0-alpha.12-windows-x64-setup.exe). Vulkan или DirectX 12. Без цифровой подписи. Распакуйте в доступную для записи папку и запустите `VoltSpace.exe` или установите в пустой каталог.
 - **Linux x86-64 · 0.1.0-alpha.1 (экспериментально)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/SHA256SUMS) · [tar.gz](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz) / [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage). glibc ≥ 2.35, X11/XWayland, libxkbcommon-x11, Vulkan. После распаковки tar.gz запустите `./voltspace`. На Linux ещё не проверены физические видеокарты и монтирование через FUSE.
 
 Сверьте хеш файла с SHA256SUMS командой `Get-FileHash` в PowerShell или `sha256sum` в Linux. Перед удалением программы сохраните изменённые примеры вне папки установки. Локальная справка находится в `manual/index.html`.
@@ -70,7 +70,7 @@
 
 **Восстановление.** Поиск аварийных снимков выполняется в фоне. Выберите **Файл → Восстановление → Обновить список**, чтобы увидеть до 64 последних снимков. Самые свежие показаны первыми.
 
-**Первое измерение.** В Alpha 11 для Windows повторить опыт можно через **Справка → Вводный инструктаж**. В редакторе откройте делитель напряжения. При питании 9 В и сопротивлениях 1 и 2 кОм на выходе OUT должно быть 6 В. Задайте R2 значение 1 кОм, примените изменение и повторите расчёт DC. Напряжение упало до 4,5 В? Попробуйте [восемь примеров](assets/examples/alpha) с [инструкциями](book/src/labs.md).
+**Первое измерение.** В Alpha 12 для Windows повторить опыт можно через **Справка → Вводный инструктаж**. В редакторе откройте делитель напряжения. При питании 9 В и сопротивлениях 1 и 2 кОм на выходе OUT должно быть 6 В. Задайте R2 значение 1 кОм, примените изменение и повторите расчёт DC. Напряжение упало до 4,5 В? Попробуйте [восемь примеров](assets/examples/alpha) с [инструкциями](book/src/labs.md).
 
 **Из исходного кода.** Сначала установите [Rust и системные зависимости](CONTRIBUTING.md#setup).
 

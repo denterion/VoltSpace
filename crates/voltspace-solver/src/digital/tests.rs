@@ -181,6 +181,22 @@ fn wide_gates_and_arithmetic_exhaustive() {
 }
 
 #[test]
+fn enabled_inverters_and_single_sided_outputs() {
+    for (d, inv, drain, source) in [
+        (Low, High, Low, High),
+        (High, Low, Z, Z),
+        (X, X, X, X),
+        (Z, X, X, X),
+    ] {
+        assert_eq!(DrainBuffer.evaluate(&[d]).unwrap(), [drain]);
+        assert_eq!(SourceNot.evaluate(&[d]).unwrap(), [source]);
+        for (en, positive, negative) in [(Low, Z, inv), (High, inv, Z), (X, X, X), (Z, X, X)] {
+            assert_eq!(TriNot.evaluate(&[d, en]).unwrap(), [positive]);
+            assert_eq!(TriNotLow.evaluate(&[d, en]).unwrap(), [negative]);
+        }
+    }
+}
+#[test]
 fn active_low_enable_and_open_source() {
     assert_eq!(OpenSource.evaluate(&[Low]).unwrap(), [Z]);
     assert_eq!(OpenSource.evaluate(&[High]).unwrap(), [High]);

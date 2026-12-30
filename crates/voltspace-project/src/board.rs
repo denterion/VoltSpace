@@ -24,6 +24,9 @@ pub enum Kind {
     Perf36,
     Strip16,
     Strip32,
+    Split830,
+    Bare300,
+    Bare630,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -196,8 +199,8 @@ impl Kind {
     fn columns(self) -> i32 {
         match self {
             Self::Mini => 17,
-            Self::Half => 30,
-            Self::Full => 63,
+            Self::Half | Self::Bare300 => 30,
+            Self::Full | Self::Split830 | Self::Bare630 => 63,
             Self::Pcb => 0,
             Self::Esp32 => 19,
             Self::Esp32C3 => 15,
@@ -256,7 +259,16 @@ impl Board {
             .flat_map(|x| (1..=18).map(move |y| [x * PITCH, y * PITCH]))
             .filter(|&p| self.group(p).is_some())
     }
-    /// Continuous rails, gaps after every five holes. A–E and F–J are isolated.
+    /// Inclusive rail spans in grid columns. Each span is one isolated bus per row.
+    pub fn rail_spans(&self) -> &'static [(i32, i32)] {
+        match self.kind {
+            Kind::Half => &[(1, 29)],
+            Kind::Full => &[(1, 59)],
+            Kind::Split830 => &[(1, 29), (31, 59)],
+            _ => &[],
+        }
+    }
+    /// Gaps after every five rail holes. A–E and F–J are isolated.
     pub fn group(&self, [x, y]: Point) -> Option<Point> {
         if x % PITCH != 0 || y % PITCH != 0 {
             return None;
@@ -302,13 +314,11 @@ impl Board {
         match y {
             4..=8 => Some([x, 4]),
             11..=15 => Some([x, 11]),
-            1 | 2 | 17 | 18
-                if self.kind != Kind::Mini
-                    && (x - 1) % 6 < 5
-                    && x <= if self.kind == Kind::Full { 60 } else { 30 } =>
-            {
-                Some([0, y])
-            }
+            1 | 2 | 17 | 18 if (x - 1) % 6 < 5 => self
+                .rail_spans()
+                .iter()
+                .position(|&(start, end)| (start..=end).contains(&x))
+                .map(|index| [index as i32, y]),
             _ => None,
         }
     }
@@ -743,6 +753,44 @@ mod tests {
         }
     }
 
+    #[test]
+    fn segmented_and_bare_boards() {
+        for (kind, count) in [
+            (Kind::Bare300, 300),
+            (Kind::Bare630, 630),
+            (Kind::Split830, 830),
+        ] {
+            let b = Board::new(kind);
+            assert_eq!(b.holes().count(), count);
+            let mut p = divider();
+            p.set_board(b).unwrap();
+            assert_eq!(
+                Project::decode(&serde_json::to_string(&p).unwrap()).unwrap(),
+                p
+            );
+        }
+        let pt = |x, y| [x * PITCH, y * PITCH];
+        let split = Board::new(Kind::Split830);
+        let full = Board::new(Kind::Full);
+        assert!(split.holes().eq(full.holes()));
+        let mut buses = BTreeSet::new();
+        for row in [1, 2, 17, 18] {
+            assert_eq!(split.group(pt(30, row)), None);
+            assert_eq!(full.group(pt(29, row)), full.group(pt(31, row)));
+            for (start, end) in [(1, 29), (31, 59)] {
+                let key = split.group(pt(start, row)).unwrap();
+                assert!(buses.insert(key));
+                assert_eq!(
+                    split
+                        .holes()
+                        .filter(|&p| split.group(p) == Some(key))
+                        .count(),
+                    25
+                );
+                assert_eq!(split.group(pt(end, row)), Some(key));
+            }
+        }
+    }
     #[test]
     fn contacts_and_rails() {
         for (kind, n) in [(Kind::Mini, 170), (Kind::Half, 400), (Kind::Full, 830)] {

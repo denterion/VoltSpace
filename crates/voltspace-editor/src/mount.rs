@@ -110,6 +110,36 @@ impl Editor {
         m.tool = Action::Cut;
         Ok(())
     }
+    pub fn rails_demo(&mut self) -> VsResult<()> {
+        let mut p = voltspace_labs::divider()?;
+        let mut b = Board::new(Kind::Split830);
+        let grid = |x, y| [x * PITCH, y * PITCH];
+        for (d, pads) in p.circuit.components.iter().zip([
+            [grid(23, 1), grid(23, 2)],
+            [grid(37, 6), grid(42, 6)],
+            [grid(42, 7), grid(47, 7)],
+        ]) {
+            b.parts.insert(d.id, pads.map(Pad::new).to_vec());
+        }
+        for (a, b_end) in [
+            (grid(37, 1), grid(37, 4)),
+            (grid(47, 2), grid(47, 4)),
+            (grid(29, 2), grid(31, 2)),
+            (grid(29, 1), grid(31, 1)),
+        ] {
+            b.tracks.push(Track {
+                a,
+                b: b_end,
+                back: false,
+                width: 50,
+            });
+        }
+        p.set_board(b)?;
+        self.next += 1;
+        self.open(Ok(p), format!("rails-{}", self.next));
+        self.doc_mut().mount.open = true;
+        Ok(())
+    }
     pub fn mounting_demo(&mut self, pcb: bool) -> VsResult<()> {
         let mut p = voltspace_labs::divider()?;
         let mut b = Board::new(if pcb { Kind::Pcb } else { Kind::Half });
@@ -257,23 +287,34 @@ impl Document {
                 }
                 ui.separator();
                 ui.menu_button(
-                    match b.kind.prototyping() {
-                        Some((w, strip)) => format!(
-                            "{} {w}×18",
-                            if strip {
-                                tr("Полосы", "Strip")
-                            } else {
-                                tr("Площадки", "Pads")
-                            }
-                        ),
-                        None => b
-                            .kind
-                            .breakout()
-                            .unwrap_or(tr("Платы", "Boards"))
-                            .to_owned(),
+                    match b.kind {
+                        Kind::Split830 => tr("830 · разрыв", "830 · split").to_owned(),
+                        Kind::Bare300 => "300".to_owned(),
+                        Kind::Bare630 => "630".to_owned(),
+                        _ => match b.kind.prototyping() {
+                            Some((w, strip)) => format!(
+                                "{} {w}×18",
+                                if strip {
+                                    tr("Полосы", "Strip")
+                                } else {
+                                    tr("Площадки", "Pads")
+                                }
+                            ),
+                            None => b
+                                .kind
+                                .breakout()
+                                .unwrap_or(tr("Платы", "Boards"))
+                                .to_owned(),
+                        },
                     },
                     |ui| {
                         for (kind, label) in [
+                            (
+                                Kind::Split830,
+                                tr("830 · раздельные шины", "830 · split rails"),
+                            ),
+                            (Kind::Bare300, tr("300 · без шин", "300 · no rails")),
+                            (Kind::Bare630, tr("630 · без шин", "630 · no rails")),
                             (Kind::ArduinoNano, "Arduino Nano"),
                             (Kind::RaspberryPiPico, "Pico"),
                             (Kind::ArduinoUno, "Uno R3"),
@@ -288,10 +329,11 @@ impl Document {
                                 .selectable_label(b.kind == kind, label)
                                 .on_hover_text(format!(
                                     "{} · {}",
-                                    kind.breakout().unwrap(),
+                                    kind.breakout()
+                                        .unwrap_or(tr("Макетная плата", "Breadboard")),
                                     tr(
-                                        "Новая плата расширения, заменит монтаж",
-                                        "New breakout, replaces the layout"
+                                        "Новая плата заменит монтаж",
+                                        "New board replaces the layout"
                                     )
                                 ))
                                 .clicked()
@@ -721,7 +763,7 @@ impl Mount {
             }
         } else if !pcb {
             let grid = |x, y| flat([x * PITCH, y * PITCH]);
-            if b.kind != Kind::Mini {
+            for &(start, end) in b.rail_spans() {
                 for y in [1, 2, 17, 18] {
                     let color = if y % 2 == 1 {
                         rgb(205, 61, 55)
@@ -730,8 +772,8 @@ impl Mount {
                     };
                     let dy = if y % 2 == 1 { -135 } else { 135 };
                     line(
-                        flat([130, y * PITCH + dy]),
-                        flat([size[0] - 130, y * PITCH + dy]),
+                        flat([start * PITCH - 110, y * PITCH + dy]),
+                        flat([end * PITCH + 110, y * PITCH + dy]),
                         2.,
                         color,
                     );
