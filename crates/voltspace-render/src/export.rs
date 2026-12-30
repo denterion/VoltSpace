@@ -229,12 +229,15 @@ fn gltf_wireframe() {
 
 /// Decode only the built-in lesson captures. No project paths or user bytes.
 pub fn lesson_frame(index: usize) -> Option<bevy_egui::egui::ColorImage> {
-    const IMAGES: [&[u8]; 5] = [
-        include_bytes!("../../../docs/ui/studio-start.png"),
-        include_bytes!("../../../docs/ui/studio-schematic.png"),
-        include_bytes!("../../../docs/ui/bench.png"),
-        include_bytes!("../../../docs/ui/breadboard.png"),
-        include_bytes!("../../../docs/ui/studio-led.png"),
+    const IMAGES: [&[u8]; 8] = [
+        include_bytes!("../../../docs/ui/wiring-0.png"),
+        include_bytes!("../../../docs/ui/wiring-1.png"),
+        include_bytes!("../../../docs/ui/wiring-2.png"),
+        include_bytes!("../../../docs/ui/wiring-3.png"),
+        include_bytes!("../../../docs/ui/wiring-4.png"),
+        include_bytes!("../../../docs/ui/wiring-5.png"),
+        include_bytes!("../../../docs/ui/wiring-6.png"),
+        include_bytes!("../../../docs/ui/wiring-7.png"),
     ];
     let p = tiny_skia::Pixmap::decode_png(IMAGES.get(index)?).ok()?;
     Some(bevy_egui::egui::ColorImage::from_rgba_premultiplied(

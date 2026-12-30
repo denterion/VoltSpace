@@ -1,17 +1,18 @@
-# VoltSpace 0.1.0-alpha.8 · Board workbench and video lesson
+# VoltSpace 0.1.0-alpha.9 · First circuit, symbols and boards
 
-**[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.8/VoltSpace-0.1.0-alpha.8-windows-x64-setup.exe)**
+**[Скачать установщик Windows x64](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/VoltSpace-0.1.0-alpha.9-windows-x64-setup.exe)**
 
 ## Что нового
 
-В «Справка → Видеоурок» доступен минутный офлайн-урок с паузой и переходами по шагам. [Скачать MP4](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.8/voltspace-intro.mp4).
+**Первая цепь с нуля** · [Видеоурок, 1 мин 35 с](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/voltspace-intro.mp4). В приложении откройте «Справка → Видеоурок». Кнопка «Собрать самому» открывает новую схему 2D.
 
-- Нажмите W и включите «Провода цепочкой» под инструментами библиотеки. Каждый следующий участок начинается с предыдущего вывода. Esc завершает прокладку.
-- В окне вольтметра или мультиметра в режиме измерения напряжения выберите «Измерить на…» и деталь. Оба щупа подключаются одной операцией. Если на выводе несколько проводов, сначала проверьте ответвления.
-- В окне монтажа выберите Nano или Pico. Смена платы заменяет монтаж, доступна отмена. Это пассивные учебные платы расширения без прошивок и встроенного питания.
-- В каталоге 77 позиций, включая 12 новых номиналов на существующих моделях.
+1. Перетащите на поле источник постоянного напряжения 5 В и резистор 1 кОм. Оставьте промежуток между выводами.
+2. Нажмите W и соедините плюс V1 с первым выводом R1. Ещё два раза выберите W и соедините минус V1 и второй вывод R1 с одной точкой GND.
+3. Откройте «Инструменты → Измерительные приборы → Вольтметр». Выберите V DC, затем «Измерить на… → R1». Нажмите F5. На резисторе должно быть 5 В, ток через него составит 5 мА.
 
-Запустите EXE, выберите язык и папку, нажмите «Установить». В комплекте редактор, собственный решатель, 77 позиций каталога, восемь проектов и руководство. Для первого опыта выберите R2 = 1 кОм. Ожидаемое напряжение на выходе — 4,5 В. Вводный инструктаж можно повторить через «Справка».
+Добавлены учебные платы Uno R3 и Pi 40, векторные значки и наборные дроби. В каталоге 95 позиций, включая 18 новых вариантов на существующих моделях.
+
+Запустите EXE, выберите язык и папку, нажмите «Установить». В комплекте редактор, собственный решатель, 95 позиций каталога, восемь проектов и руководство. В отдельном опыте с делителем выберите R2 = 1 кОм. Ожидаемое напряжение на выходе — 4,5 В. Вводный инструктаж можно повторить через «Справка».
 
 Установка выполняется для текущего пользователя без прав администратора. Используйте отдельную пустую папку. Сохраните копии старых работ и откройте нужные .voltspace перетаскиванием в окно. Для проверки файла сравните SHA-256 с SHA256SUMS. Цифровой подписи нет.
 
@@ -19,14 +20,15 @@
 
 Download the setup EXE or extract the portable ZIP to a writable folder. Setup offers Russian and English, an optional shortcut and launch on completion. All standard features work offline with the native solver. Use an existing graphics driver supporting Vulkan or DirectX 12. Optional ngspice comparisons require a separately supplied trusted binary. No downloader is included.
 
-Choose **Help → Video tutorial** for a one-minute offline lesson with playback controls. [Download MP4](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.8/voltspace-intro.mp4).
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
-- Press W and enable **Chain wires** in the library. Press Esc to finish.
-- In voltage mode, choose **Measure across…** on the voltmeter or DMM to attach both leads to a two-terminal part. Check any branches before disconnecting multiple leads.
-- Select Nano or Pico in the mounting window. Changing boards replaces the layout and supports Undo. These passive breakouts supply no power and run no firmware.
-- The catalog contains 77 entries including 12 new presets using existing device models.
+1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
+2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
+3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
+
+The release adds passive Uno R3 and Pi 40 breakouts, vector symbols and stacked fractions. The 95 catalog entries include 18 new presets using existing device models.
 - Open manual/index.html for offline help. Save important work outside the installation directory. The uninstaller removes bundled examples. Use Save As for your own copies.
 
 This is a Windows preview. [Linux downloads from Alpha 1](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.1) remain available. No macOS build. No manufacturing or safety certification. The optional external solver lacks an OS memory quota. The unmaintained transitive dependency paste is tracked in KNOWN_ISSUES.md.
 
-[Source code](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.8) · [Report a bug](https://github.com/denterion/VoltSpace/issues/new/choose) · [Private reports](https://github.com/denterion/VoltSpace/security/advisories/new)
+[Source code](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.9) · [Report a bug](https://github.com/denterion/VoltSpace/issues/new/choose) · [Private reports](https://github.com/denterion/VoltSpace/security/advisories/new)

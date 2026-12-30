@@ -1,4 +1,17 @@
-# VoltSpace · проверка реализации 0.1.0-alpha.8
+# VoltSpace · проверка реализации 0.1.0-alpha.9
+
+## Alpha 9 · первая цепь, обозначения и монтаж
+
+Windows x64 GNU. Пройдено 179 тестов без пропусков, включая четыре проверки с ngspice. Прошли cargo fmt --all --check, Clippy со всеми целями и возможностями при запрете предупреждений, сборки dev и release. Cargo audit предупреждает о прекращении поддержки paste 1.0.15.
+
+| Функция | Статус | Тест | Погрешность | Ограничения |
+|---|---|---|---|---|
+| Сборка первой цепи | VERIFIED | tutorial_wiring_solves_meter_and_load | менее 10⁻⁹ В и 10⁻¹⁰ А | 5 В на вольтметре, 5 мА через R1 |
+| Урок RU/EN | IMPLEMENTED | tutorial_frames_and_captions, tutorial_opens_without_changing_the_active_project | 1140 кадров, 95 с | 8 снимков приложения с указателем и титрами. Без голоса. Полный ручной проход не проводился |
+| Дроби и значки | IMPLEMENTED | fractions_cover_the_catalog_and_keep_units, equations_and_symbols_render_in_both_themes | дискретно | Проверка формирования графических примитивов в двух темах, без попиксельной проверки |
+| Учебные платы | VERIFIED | breakout_aliases_and_missing_sockets, breakout_grouping_mount_and_roundtrip | дискретно | Контактные группы и исключения Uno, повторное открытие Pi 40. Без эмуляции GPIO |
+| Каталог | VERIFIED | complete_catalog_roundtrip_and_blocking, part_search_accepts_units_and_multiple_words | точное равенство | 95 позиций в двух группах. Проверка сохранения и поиска, без сертификации номиналов |
+| Windows x64 | VERIFIED | packaging/test-windows.ps1 | 93 983 049 байт | Установка без сети, запуск, выход, удаление с сохранением тестового проекта. Linux и macOS локально не проверялись |
 
 ## Alpha 8 · монтаж, измерения и обучение
 

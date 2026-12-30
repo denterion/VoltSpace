@@ -45,7 +45,9 @@ impl Tutorial {
                 self.playing = !self.playing;
             }
             if ui.button(tr("Назад", "Back")).clicked() {
-                self.seconds = ((self.seconds / STEP).floor() - 1.).max(0.) * STEP;
+                self.seconds = (((self.seconds / STEP).floor().min(CUES.len() as f32 - 1.)) - 1.)
+                    .max(0.)
+                    * STEP;
             }
             if ui.button(tr("Далее", "Next")).clicked() {
                 self.seconds = (((self.seconds / STEP).floor() + 1.) * STEP).min(end - STEP);
@@ -103,13 +105,13 @@ impl Tutorial {
 }
 #[test]
 fn tutorial_frames_and_captions() {
-    assert_eq!(CUES.len(), 12);
-    for i in 0..5 {
+    assert_eq!(CUES.len(), 19);
+    for i in 0..8 {
         let frame = voltspace_render::export::lesson_frame(i).unwrap();
         assert_eq!(frame.width() * 9, frame.height() * 16);
         assert!(CUES.iter().any(|c| c.0 == i));
     }
     for (i, [x, y, w, h], ru, en) in CUES.iter() {
-        assert!(*i < 5 && !ru.is_empty() && !en.is_empty() && x + w <= 560. && y + h <= 315.);
+        assert!(*i < 8 && !ru.is_empty() && !en.is_empty() && x + w <= 560. && y + h <= 315.);
     }
 }

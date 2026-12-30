@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-alpha.9 · First circuit, symbols and boards
+
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+
+1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
+2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
+3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
+
+The release adds passive Uno R3 and Pi 40 breakouts, vector symbols and stacked fractions. The 95 catalog entries include 18 new presets using existing device models.
+
+Fixed the missing pico prefix, case-sensitive MΩ vs mΩ search and the tutorial back button at the end of playback.
+
 ## 0.1.0-alpha.8 · Board workbench and video lesson
 
 Choose **Help → Video tutorial** for a one-minute offline lesson with playback controls. [Download MP4](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.8/voltspace-intro.mp4).

@@ -1,16 +1,18 @@
 # VoltSpace · provenance and notices
 
+The Alpha 9 palette glyphs, mathematical typesetting and eight wiring lesson captures are original VoltSpace work under GPL-3.0-only. See [Mounting](docs/MOUNTING.md) for header references.
+
 The silent introduction uses original VoltSpace UI captures and captions under GPL-3.0-only. FFmpeg is a build tool and is not shipped with the application. Header labels follow the pin references in [Mounting](docs/MOUNTING.md). No vendor artwork is included.
 
-VoltSpace contributors distribute the original code under [GPL-3.0-only](LICENSE). The release is provided without warranty. [Corresponding source and packaging scripts](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.8) are available at the same release tag. The original workspace icon, branding in assets/branding, programmatic symbols, procedurally generated cases, axial.glb resistor geometry, WGSL shaders, component data and interface screenshots are project resources under the same license. No third-party model pack is included.
+VoltSpace contributors distribute the original code under [GPL-3.0-only](LICENSE). The release is provided without warranty. [Corresponding source and packaging scripts](https://github.com/denterion/VoltSpace/tree/v0.1.0-alpha.9) are available at the same release tag. The original workspace icon, branding in assets/branding, programmatic symbols, procedurally generated cases, axial.glb resistor geometry, WGSL shaders, component data and interface screenshots are project resources under the same license. No third-party model pack is included.
 
 ## Educational material
 
-**VoltSpace Laboratory**, by the VoltSpace contributors, is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [original lessons](https://github.com/denterion/VoltSpace/blob/v0.1.0-alpha.8/crates/voltspace-labs/src/school/lessons.txt) and assets/examples/laboratory. The teaching examples in assets/examples/alpha adapt these circuits to the project container, including a sinusoidal source for rectification and added digital and thermal experiments. Credit the contributors, keep the license link and indicate changes. The license text is in packaging/licenses/cc.txt, shipped as cc.txt.
+**VoltSpace Laboratory**, by the VoltSpace contributors, is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [original lessons](https://github.com/denterion/VoltSpace/blob/v0.1.0-alpha.9/crates/voltspace-labs/src/school/lessons.txt) and assets/examples/laboratory. The teaching examples in assets/examples/alpha adapt these circuits to the project container, including a sinusoidal source for rectification and added digital and thermal experiments. Credit the contributors, keep the license link and indicate changes. The license text is in packaging/licenses/cc.txt, shipped as cc.txt.
 
 ## Rust and mathematics
 
-[Inventory of locked dependencies](https://github.com/denterion/VoltSpace/blob/v0.1.0-alpha.8/docs/DEPENDENCIES.md) includes build and test dependencies for Windows GNU and Linux GNU. Each binary package contains DEPENDENCY-LICENSES.txt with target-specific declarations, license texts and notices. Inventory inclusion does not imply runtime linkage. Cargo's alternative MIT/Apache grants allow Apache-2.0, also selected where GPL-2.0-only is an alternative. Combined grants retain their additional terms.
+[Inventory of locked dependencies](https://github.com/denterion/VoltSpace/blob/v0.1.0-alpha.9/docs/DEPENDENCIES.md) includes build and test dependencies for Windows GNU and Linux GNU. Each binary package contains DEPENDENCY-LICENSES.txt with target-specific declarations, license texts and notices. Inventory inclusion does not imply runtime linkage. Cargo's alternative MIT/Apache grants allow Apache-2.0, also selected where GPL-2.0-only is an alternative. Combined grants retain their additional terms.
 
 - Bevy, bevy_egui, egui, wgpu, gltf, Rayon, Serde, tracing and their supporting crates retain their upstream notices.
 - nalgebra 0.35.0 uses Apache-2.0. faer 0.24.4 and faer-traits 0.24.0 use MIT. See the included faer notices for Eigen-derived SVD code under MPL-2.0 and BSD notices for LAPACK and SuiteSparse AMD/COLAMD. [Unmodified faer source](https://crates.io/crates/faer/0.24.4).

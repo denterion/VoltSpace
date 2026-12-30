@@ -174,6 +174,44 @@ impl Editor {
             },
         );
     }
+    /// Replay the same editing commands used for the beginner lesson captures.
+    pub fn wiring_lesson(&mut self, step: u8) {
+        self.create(false);
+        self.view(false);
+        let t = self.t();
+        let d = self.doc_mut();
+        d.simulate(Mode::Stop, t);
+        let g = d.session.project().simulation.ground;
+        if step >= 1 {
+            d.place_sheet(Some(1), [-7., -6.], t);
+        }
+        if step >= 2 {
+            d.place_sheet(Some(0), [6., -6.], t);
+            let parts = &d.session.project().circuit.components;
+            let [plus, minus] = parts[0].nodes();
+            let [a, b] = parts[1].nodes();
+            for (i, [x, y]) in [[plus, a], [minus, g], [b, g]].into_iter().enumerate() {
+                if step as usize >= i + 3 {
+                    d.set_tool(Tool::Wire);
+                    d.hit(x, t);
+                    d.hit(y, t);
+                }
+            }
+            if step >= 6 {
+                d.add_meter(Voltmeter, t);
+                let meter = d.selected.unwrap();
+                if step >= 7 {
+                    let p = d.session.project();
+                    let [hi, lo] = p.circuit.components.last().unwrap().nodes();
+                    let draft = rewire(p, &[(hi, Some(a)), (lo, Some(b))]);
+                    d.edit(Command::Replace(draft), t);
+                    d.rack.open(meter);
+                    d.simulate(Mode::Run, t);
+                }
+            }
+        }
+        d.canvas.request_fit = true;
+    }
     pub fn scope_demo(&mut self) {
         self.meter_demo(Scope4);
         self.view(true);

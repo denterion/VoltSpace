@@ -1,5 +1,9 @@
 # Архитектура VoltSpace 0.1
 
+## Alpha 9
+
+The editor typesets known ratios in math.rs without evaluating input. icons.rs draws palette symbols and equation markers. The ui_capture example accepts --wiring=0 through --wiring=7 to replay the first exercise. Save the eight 1280×720 PNG captures under docs/ui/wiring-N.png. Run python packaging/tutorial.py PATH_TO_FFMPEG with libass and libx264 to rebuild the MP4.
+
 ## Alpha 8
 
 The board model owns header labels and electrical groups. The editor uses those groups for hover feedback. Probe changes commit one project replacement. The native lesson player and packaging/tutorial.py share assets/lessons/intro.json. Only one capture is retained as a texture.

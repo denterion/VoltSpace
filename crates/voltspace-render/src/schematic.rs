@@ -76,6 +76,7 @@ pub fn quantity(value: f64, unit: &str) -> String {
         v if v >= 1e-3 => (1e-3, "m"),
         v if v >= 1e-6 => (1e-6, "µ"),
         v if v >= 1e-9 => (1e-9, "n"),
+        v if v >= 1e-12 => (1e-12, "p"),
         _ => return format!("{value:.3e} {unit}"),
     };
     let s = format!("{:.3}", value / factor);
@@ -88,6 +89,7 @@ pub fn quantity(value: f64, unit: &str) -> String {
 #[test]
 fn display_units_preserve_the_scale_of_measurement() {
     assert_eq!(quantity(-0.25, "dBV"), "-0.25 dBV");
+    assert_eq!(quantity(22e-12, "F"), "22 pF");
     assert_eq!(quantity(0.5, "°"), "0.5 °");
     assert_eq!(quantity(0.01, "°C"), "0.01 °C");
     assert_eq!(quantity(0.01, "V"), "10 mV");

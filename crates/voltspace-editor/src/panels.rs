@@ -97,33 +97,30 @@ pub(super) fn categories(t: Words) -> [(Category, &'static str); 5] {
     ]
 }
 fn mark(ui: &Ui, at: Pos2, spec: &Spec, size: f32, color: Color32) {
-    let idx = match spec.id.as_str() {
-        "vs.resistor" | "vs.shunt" | "vs.load" | "vs.r220" | "vs.r330" | "vs.r4700"
-        | "vs.r10000" | "vs.r1m" | "vs.r50" | "vs.r75" => 0,
-        "vs.dc-voltage" | "vs.rail33" | "vs.cell15" => 1,
-        "vs.dc-current" => 2,
-        "vs.capacitor" | "vs.ceramic" | "vs.c22p" => 4,
-        "vs.led" => 5,
-        "vs.rheostat" => 6,
-        "vs.potentiometer" => 7,
-        "vs.inductor" | "vs.choke" | "vs.l100u" => 8,
-        "vs.diode" | "vs.diode-pwl" | "vs.schottky" => 9,
-        "vs.electrolytic" | "vs.c10u" => 10,
+    let idx = match spec.symbol.as_str() {
+        "R" => 0,
+        "DC" => 1,
+        "I" => 2,
+        "C" => 4,
+        "LED" => 5,
+        "R↗" => 6,
+        "POT" => 7,
+        "L" => 8,
+        "D" => 9,
+        "C+" => 10,
         _ => {
-            ui.painter().text(
-                at,
-                Align2::CENTER_CENTER,
-                &spec.symbol,
-                FontId::monospace((30. / spec.symbol.chars().count() as f32).clamp(8., 13.) * size),
-                color,
-            );
+            icons::device(ui.painter(), at, spec, size, color);
             return;
         }
     };
     symbol(ui, at, idx, size, color);
 }
 fn normalized(s: &str) -> String {
-    s.to_lowercase()
+    s.replace("МОм", "megaω")
+        .replace("MΩ", "megaω")
+        .replace("MOhm", "megaω")
+        .replace("Mohm", "megaω")
+        .to_lowercase()
         .replace(',', ".")
         .replace("мк", "µ")
         .replace(['μ', 'u'], "µ")
@@ -131,6 +128,7 @@ fn normalized(s: &str) -> String {
         .replace("ohm", "ω")
         .replace("гн", "h")
         .replace('ф', "f")
+        .replace('п', "p")
         .replace('н', "n")
         .replace('м', "m")
         .replace('к', "k")
@@ -152,9 +150,13 @@ fn matches_part(part: &Spec, query: &str) -> bool {
     )
     .to_lowercase();
     let nominal = normalized(&quantity(part.nominal, &part.unit)).replace(' ', "");
-    query
-        .split_whitespace()
-        .all(|word| text.contains(word) || nominal.contains(&normalized(word)))
+    query.split_whitespace().all(|word| {
+        let n = normalized(word);
+        if word.starts_with(|c: char| c.is_ascii_digit()) && n.ends_with('ω') {
+            return nominal == n;
+        }
+        text.contains(&word.to_lowercase()) || nominal.contains(&n)
+    })
 }
 fn details(ui: &mut Ui, part: &Spec, t: Words, en: bool) {
     ui.label(part.doc(en));
@@ -165,7 +167,7 @@ fn details(ui: &mut Ui, part: &Spec, t: Words, en: bool) {
     } else {
         ui.label(format!("{} · {:?}", t.model, part.model));
     }
-    ui.monospace(&part.formula);
+    math::show(ui, &part.formula, true);
     if !part.model.supported() && part.instrument.is_none() {
         ui.colored_label(ui.visuals().warn_fg_color, t.no_dc);
     }
@@ -182,8 +184,16 @@ fn details(ui: &mut Ui, part: &Spec, t: Words, en: bool) {
 #[test]
 fn part_search_accepts_units_and_multiple_words() {
     let parts = voltspace_components::builtins();
+    assert!(!matches_part(
+        parts.iter().find(|p| p.id == "vs.r1m").unwrap(),
+        "1mΩ"
+    ));
     for (query, id) in [
         ("ceramic 100nf", "vs.ceramic"),
+        ("22пФ", "vs.c22p"),
+        ("1МОм", "vs.r1m"),
+        ("1MΩ", "vs.r1m"),
+        ("680ohm", "vs.r680"),
         ("100 нф керамич", "vs.ceramic"),
         ("резистор 1ком", "vs.resistor"),
         ("дроссель 2,2мгн", "vs.choke"),
@@ -222,7 +232,7 @@ impl Editor {
                 });
         });
         let library = self.doc().library.clone();
-        let query = self.search.trim().to_lowercase();
+        let query = self.search.trim().to_owned();
         let mut found = false;
         ScrollArea::vertical()
             .id_salt("parts")

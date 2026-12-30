@@ -10,6 +10,7 @@ mod heat;
 mod icons;
 mod instruments;
 mod layout;
+mod math;
 mod mount;
 mod panels;
 mod report;

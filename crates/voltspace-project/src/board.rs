@@ -12,6 +12,8 @@ pub enum Kind {
     Pcb,
     ArduinoNano,
     RaspberryPiPico,
+    ArduinoUno,
+    RaspberryPi40,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -47,6 +49,25 @@ pub struct Board {
     pub vias: Vec<Pad>,
 }
 // Logical breakout strips, USB to the left. No GPIO drivers or implicit sources.
+const UNO: [&[&str]; 2] = [
+    &[
+        "SCL", "SDA", "REF", "GND", "D13", "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4",
+        "D3", "D2", "D1", "D0",
+    ],
+    &[
+        "IOREF", "RST", "3V3", "5V", "GND", "GND", "VIN", "A0", "A1", "A2", "A3", "A4", "A5",
+    ],
+];
+const PI40: [&[&str]; 2] = [
+    &[
+        "3V3", "GP2", "GP3", "GP4", "GND", "GP17", "GP27", "GP22", "3V3", "GP10", "GP9", "GP11",
+        "GND", "GP0", "GP5", "GP6", "GP13", "GP19", "GP26", "GND",
+    ],
+    &[
+        "5V", "5V", "GND", "GP14", "GP15", "GP18", "GND", "GP23", "GP24", "GND", "GP25", "GP8",
+        "GP7", "GP1", "GND", "GP12", "GND", "GP16", "GP20", "GP21",
+    ],
+];
 const NANO: [&[&str]; 2] = [
     &[
         "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "GND", "RST", "RX0",
@@ -72,6 +93,8 @@ impl Kind {
         match self {
             Self::ArduinoNano => Some("Arduino Nano"),
             Self::RaspberryPiPico => Some("Raspberry Pi Pico"),
+            Self::RaspberryPi40 => Some("Raspberry Pi GPIO 40 · BCM"),
+            Self::ArduinoUno => Some("Arduino Uno R3"),
             _ => None,
         }
     }
@@ -80,6 +103,8 @@ impl Kind {
         let rows = match self {
             Self::ArduinoNano => NANO,
             Self::RaspberryPiPico => PICO,
+            Self::RaspberryPi40 => PI40,
+            Self::ArduinoUno => UNO,
             _ => return None,
         };
         rows[usize::from(lower)]
@@ -95,6 +120,8 @@ impl Kind {
             Self::Pcb => 0,
             Self::ArduinoNano => 15,
             Self::RaspberryPiPico => 20,
+            Self::RaspberryPi40 => 20,
+            Self::ArduinoUno => 18,
         }
     }
 }
@@ -135,6 +162,11 @@ impl Board {
             return match self.kind.header(x, lower)? {
                 "GND" | "AGND" => Some([0, 0]),
                 "RST" => Some([0, 1]),
+                "SCL" | "A5" if self.kind == Kind::ArduinoUno => Some([0, 2]),
+                "SDA" | "A4" if self.kind == Kind::ArduinoUno => Some([0, 3]),
+                "IOREF" | "5V" if self.kind == Kind::ArduinoUno => Some([0, 4]),
+                "3V3" if self.kind == Kind::RaspberryPi40 => Some([0, 5]),
+                "5V" if self.kind == Kind::RaspberryPi40 => Some([0, 6]),
                 _ => Some([x, if lower { 14 } else { 1 }]),
             };
         }
@@ -448,10 +480,26 @@ mod tests {
         Project::decode(include_str!("../../../assets/examples/divider.volt.json")).unwrap()
     }
     #[test]
+    fn breakout_aliases_and_missing_sockets() {
+        let group = |kind, x, y| Board::new(kind).group([x * PITCH, y * PITCH]);
+        let uno = Kind::ArduinoUno;
+        assert_eq!(Board::new(uno).holes().count(), 155);
+        assert_eq!(group(uno, 1, 1), group(uno, 13, 14));
+        assert_eq!(group(uno, 2, 1), group(uno, 12, 14));
+        assert_eq!(group(uno, 1, 14), group(uno, 4, 14));
+        assert_ne!(group(uno, 1, 1), group(uno, 2, 1));
+        assert_eq!(group(uno, 14, 14), None);
+        let pi = Kind::RaspberryPi40;
+        assert_eq!(group(pi, 1, 1), group(pi, 9, 1));
+        assert_eq!(group(pi, 1, 14), group(pi, 2, 14));
+        assert_eq!(pi.header(20, true), Some("GP21"));
+    }
+    #[test]
     fn breakout_grouping_mount_and_roundtrip() {
         for (kind, n, top, bottom, gnd1, gnd2) in [
             (Kind::ArduinoNano, 15, "D12", "D13", 12, 14),
             (Kind::RaspberryPiPico, 20, "VBUS", "GP0", 3, 18),
+            (Kind::RaspberryPi40, 20, "3V3", "5V", 5, 3),
         ] {
             let mut board = Board::new(kind);
             assert_eq!(board.holes().count(), n * 10);

@@ -83,6 +83,7 @@ struct Library {
     wood: Handle<StandardMaterial>,
     red: Handle<StandardMaterial>,
     lit: Handle<StandardMaterial>,
+    led_colors: [[Handle<StandardMaterial>; 2]; 3],
     blue: Handle<StandardMaterial>,
     silk: Handle<StandardMaterial>,
     open: Handle<StandardMaterial>,
@@ -183,6 +184,22 @@ fn setup(
         emissive: LinearRgba::rgb(1.8, 0.04, 0.01),
         ..default()
     });
+    // Qualitative package colours, cached once. No spectral or optical power model.
+    let led_colors =
+        [[0.06, 0.86, 0.21], [0.12, 0.43, 1.0], [0.97, 0.96, 0.89]].map(|[r, g, b]| {
+            [false, true].map(|lit| {
+                let k = if lit { 1. } else { 0.52 };
+                materials.add(StandardMaterial {
+                    base_color: Color::srgb(r * k, g * k, b * k),
+                    emissive: if lit {
+                        LinearRgba::rgb(r * r, g * g, b * b)
+                    } else {
+                        LinearRgba::BLACK
+                    },
+                    ..default()
+                })
+            })
+        });
     let mut mat = |r, g, b, metallic| {
         materials.add(StandardMaterial {
             base_color: Color::srgb_u8(r, g, b),
@@ -207,6 +224,7 @@ fn setup(
         wood: mat(129, 89, 61, 0.04),
         red: mat(156, 21, 32, 0.12),
         lit,
+        led_colors,
         blue: mat(45, 98, 171, 0.03),
         silk: mat(88, 139, 145, 0.05),
         open: mat(244, 81, 53, 0.15),

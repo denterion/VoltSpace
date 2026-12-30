@@ -75,6 +75,11 @@ fn main() -> Result {
     if std::env::args().any(|a| a == "--library") {
         editor.laboratory_library();
     }
+    if let Some(step) =
+        std::env::args().find_map(|s| s.strip_prefix("--wiring=")?.parse::<u8>().ok())
+    {
+        editor.wiring_lesson(step);
+    }
     let mut app = voltspace_app::desktop_with_editor(
         Window {
             title: "VoltSpace UI check".into(),
@@ -122,7 +127,9 @@ fn save(event: On<ScreenshotCaptured>, mut state: ResMut<Capture>) {
             }
         }
     }
-    let ready = if std::env::args().any(|a| a == "--start") {
+    let ready = if std::env::args().any(|a| a.starts_with("--wiring=")) {
+        true
+    } else if std::env::args().any(|a| a == "--start") {
         // Require ink on both the navigation rail and the example diagram.
         let has_ink = |xs: std::ops::Range<u32>, ys: std::ops::Range<u32>| {
             let [r, g, b] = frame.get_pixel(xs.start, ys.start).0;
@@ -258,6 +265,10 @@ fn save(event: On<ScreenshotCaptured>, mut state: ResMut<Capture>) {
         .write_image_data(frame.as_raw())
         .unwrap();
     println!("{path}");
-    state.index += 1;
+    if std::env::args().any(|a| a.starts_with("--wiring=")) {
+        state.index = SIZES.len();
+    } else {
+        state.index += 1;
+    }
     state.frames = 0;
 }

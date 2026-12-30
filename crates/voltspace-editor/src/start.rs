@@ -205,7 +205,7 @@ impl Editor {
                     page.video=None;
                     page.tour = Some(Lesson::Inspect);
                 }
-                if action(ui,Icon::Book,tr("Видеоурок","Video tutorial"),"01:00",p){
+                if action(ui,Icon::Video,tr("Видеоурок","Video tutorial"),"01:35",p){
                     page.video=Some(tutorial::Tutorial::new());
                 }
                 ui.add_space(12.);
@@ -282,6 +282,16 @@ impl Editor {
         );
         let content = |ui: &mut Ui| {
             if let Some(video) = &mut page.video {
+                if ui
+                    .button(tr(
+                        "Собрать самому · новая схема 2D",
+                        "Try it · new 2D circuit",
+                    ))
+                    .clicked()
+                {
+                    new = true;
+                    self.view(false);
+                }
                 if video.show(ui, en) {
                     page.video = None;
                 }

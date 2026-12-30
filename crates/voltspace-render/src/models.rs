@@ -131,12 +131,14 @@ pub(super) fn draw(
         }
         Diode | Led => {
             let led = part.package == Led;
-            let mat = if !led {
-                &lib.dark
-            } else if lit {
-                &lib.lit
-            } else {
-                &lib.red
+            let mat = match part.id.as_str() {
+                "vs.led-green" => &lib.led_colors[0][usize::from(lit)],
+                "vs.led-blue" => &lib.led_colors[1][usize::from(lit)],
+                "vs.led-white" => &lib.led_colors[2][usize::from(lit)],
+                "vs.ir-emitter" => &lib.dark,
+                _ if !led => &lib.dark,
+                _ if lit => &lib.lit,
+                _ => &lib.red,
             };
             let r = if led { 0.22 } else { 0.15 };
             put(&lib.cylinder, mat, center, axis, body(r, l * 0.78));

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 ffmpeg = sys.argv[1]
-frames = ['studio-start', 'studio-schematic', 'bench', 'breadboard', 'studio-led']
+frames = [f'wiring-{i}' for i in range(8)]
 tmp = Path('target/tmp')
 tmp.mkdir(parents=True, exist_ok=True)
 parts = []

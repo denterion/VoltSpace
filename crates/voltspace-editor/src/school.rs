@@ -296,7 +296,7 @@ impl Editor {
                                     ui.heading(&t.title);
                                     ui.label(&t.goal);
                                     ui.separator();
-                                    ui.label(&t.theory);
+                                    math::show(ui, &t.theory, false);
                                     ui.add_space(8.);
                                     ui.strong(tr("Практика", "Exercise"));
                                     ui.label(&t.procedure);
@@ -490,7 +490,7 @@ impl Practice {
                             ui.collapsing(
                                 tr("Физический закон", "Physical law"),
                                 |ui| {
-                                    ui.label(&task.theory);
+                                    math::show(ui, &task.theory, false);
                                 },
                             );
                         }

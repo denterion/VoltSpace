@@ -1423,6 +1423,29 @@ fn first_experiment_skip_persists_and_can_be_replayed() {
 }
 
 #[test]
+fn tutorial_wiring_solves_meter_and_load() {
+    for step in 0..=7 {
+        let mut e = editor();
+        e.wiring_lesson(step);
+        let p = e.doc().session.project();
+        p.validate().unwrap();
+        assert_eq!(
+            p.circuit.wires.len(),
+            [0, 0, 0, 1, 2, 3, 3, 5][step as usize]
+        );
+        if step == 7 {
+            let result = voltspace_solver::solve(&p.circuit, p.simulation).unwrap();
+            let load = &p.circuit.components[1];
+            let meter = &p.circuit.components[2];
+            assert!((result.branches[&load.id][0].current - 0.005).abs() < 1e-10);
+            assert!(
+                (voltspace_instruments::voltage(&result, meter.nodes()).unwrap() - 5.).abs() < 1e-9
+            );
+        }
+    }
+}
+
+#[test]
 fn tutorial_opens_without_changing_the_active_project() {
     let mut screen = Screen::new();
     let before = screen.editor.doc().session.project().clone();

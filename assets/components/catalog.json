@@ -2574,5 +2574,582 @@
     "doc_en": "Inductor 100 µH. Ideal coil represented by a zero-voltage branch at DC.",
     "source": "VoltSpace · educational design 1",
     "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.led-red",
+    "ru": "Красный светодиод 1,8 В",
+    "en": "Red LED 1.8 V",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 1.8,
+    "unit": "V",
+    "model": "Led",
+    "symbol": "LED",
+    "package": "Led",
+    "limits": [
+      3.0,
+      0.02,
+      0.06
+    ],
+    "dimensions_mm": [
+      5,
+      5,
+      8
+    ],
+    "material": "epoxy / GaAsP",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Учебная пороговая модель. Цвет задаёт номинал, спектр не рассчитывается.",
+    "doc_en": "Teaching knee voltage preset. No optical spectrum calculation.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.led-green",
+    "ru": "Зелёный светодиод 2,2 В",
+    "en": "Green LED 2.2 V",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 2.2,
+    "unit": "V",
+    "model": "Led",
+    "symbol": "LED",
+    "package": "Led",
+    "limits": [
+      3.0,
+      0.02,
+      0.06
+    ],
+    "dimensions_mm": [
+      5,
+      5,
+      8
+    ],
+    "material": "epoxy / GaAsP",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Учебная пороговая модель. Цвет задаёт номинал, спектр не рассчитывается.",
+    "doc_en": "Teaching knee voltage preset. No optical spectrum calculation.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.led-blue",
+    "ru": "Синий светодиод 3,1 В",
+    "en": "Blue LED 3.1 V",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 3.1,
+    "unit": "V",
+    "model": "Led",
+    "symbol": "LED",
+    "package": "Led",
+    "limits": [
+      3.0,
+      0.02,
+      0.06
+    ],
+    "dimensions_mm": [
+      5,
+      5,
+      8
+    ],
+    "material": "epoxy / GaAsP",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Учебная пороговая модель. Цвет задаёт номинал, спектр не рассчитывается.",
+    "doc_en": "Teaching knee voltage preset. No optical spectrum calculation.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.led-white",
+    "ru": "Белый светодиод 3,2 В",
+    "en": "White LED 3.2 V",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 3.2,
+    "unit": "V",
+    "model": "Led",
+    "symbol": "LED",
+    "package": "Led",
+    "limits": [
+      3.0,
+      0.02,
+      0.06
+    ],
+    "dimensions_mm": [
+      5,
+      5,
+      8
+    ],
+    "material": "epoxy / GaAsP",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Учебная пороговая модель. Цвет задаёт номинал, спектр не рассчитывается.",
+    "doc_en": "Teaching knee voltage preset. No optical spectrum calculation.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ir-emitter",
+    "ru": "ИК-излучатель 1,2 В",
+    "en": "Infrared emitter 1.2 V",
+    "prefix": "D",
+    "category": "Semiconductor",
+    "pins": [
+      "A",
+      "K"
+    ],
+    "nominal": 1.2,
+    "unit": "V",
+    "model": "Led",
+    "symbol": "LED",
+    "package": "Led",
+    "limits": [
+      3.0,
+      0.02,
+      0.06
+    ],
+    "dimensions_mm": [
+      5,
+      5,
+      8
+    ],
+    "material": "epoxy / GaAsP",
+    "formula": "I = 1e-10 U + max(0,U−Vf)/10",
+    "doc_ru": "Учебная пороговая модель. Цвет задаёт номинал, спектр не рассчитывается.",
+    "doc_en": "Teaching knee voltage preset. No optical spectrum calculation.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.coin-cell",
+    "ru": "Дисковая батарейка 3 В",
+    "en": "Coin cell 3 V",
+    "prefix": "BT",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 3.0,
+    "unit": "V",
+    "model": "VoltageSource",
+    "symbol": "BAT",
+    "package": "Battery",
+    "limits": [
+      12.0,
+      0.5,
+      4.5
+    ],
+    "dimensions_mm": [
+      26,
+      17,
+      48
+    ],
+    "material": "steel / Zn",
+    "formula": "U = E",
+    "doc_ru": "Идеальная ЭДС без учёта старения, разряда и внутреннего сопротивления.",
+    "doc_en": "Ideal EMF without ageing, discharge or internal resistance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.li-cell",
+    "ru": "Литиевый элемент 3,7 В",
+    "en": "Lithium cell 3.7 V",
+    "prefix": "BT",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 3.7,
+    "unit": "V",
+    "model": "VoltageSource",
+    "symbol": "BAT",
+    "package": "Battery",
+    "limits": [
+      12.0,
+      0.5,
+      4.5
+    ],
+    "dimensions_mm": [
+      26,
+      17,
+      48
+    ],
+    "material": "steel / Zn",
+    "formula": "U = E",
+    "doc_ru": "Идеальная ЭДС без учёта старения, разряда и внутреннего сопротивления.",
+    "doc_en": "Ideal EMF without ageing, discharge or internal resistance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.battery-pack",
+    "ru": "Аккумулятор 12 В",
+    "en": "Battery pack 12 V",
+    "prefix": "BT",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 12.0,
+    "unit": "V",
+    "model": "VoltageSource",
+    "symbol": "BAT",
+    "package": "Battery",
+    "limits": [
+      12.0,
+      0.5,
+      4.5
+    ],
+    "dimensions_mm": [
+      26,
+      17,
+      48
+    ],
+    "material": "steel / Zn",
+    "formula": "U = E",
+    "doc_ru": "Идеальная ЭДС без учёта старения, разряда и внутреннего сопротивления.",
+    "doc_en": "Ideal EMF without ageing, discharge or internal resistance.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.current-loop",
+    "ru": "Токовая петля 20 мА",
+    "en": "Current loop 20 mA",
+    "prefix": "I",
+    "category": "Source",
+    "pins": [
+      "OUT",
+      "RET"
+    ],
+    "nominal": 0.02,
+    "unit": "A",
+    "model": "CurrentSource",
+    "symbol": "I",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "I = Iset",
+    "doc_ru": "Задаёт ток от OUT к RET независимо от напряжения.",
+    "doc_en": "Sets current from OUT to RET independently of voltage.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.current-bias",
+    "ru": "Источник смещения 100 мкА",
+    "en": "Bias source 100 µA",
+    "prefix": "I",
+    "category": "Source",
+    "pins": [
+      "OUT",
+      "RET"
+    ],
+    "nominal": 0.0001,
+    "unit": "A",
+    "model": "CurrentSource",
+    "symbol": "I",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "I = Iset",
+    "doc_ru": "Задаёт ток от OUT к RET независимо от напряжения.",
+    "doc_en": "Sets current from OUT to RET independently of voltage.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.test-sine",
+    "ru": "Тестовая синусоида 1 В",
+    "en": "Sine test source 1 V",
+    "prefix": "VA",
+    "category": "Source",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 1.0,
+    "unit": "V",
+    "model": "AcVoltage",
+    "symbol": "AC",
+    "package": "Supply",
+    "limits": [
+      30.0,
+      1.0,
+      30.0
+    ],
+    "dimensions_mm": [
+      25,
+      15,
+      12
+    ],
+    "material": "polymer / Cu",
+    "formula": "U(t) = A sin(2πft)",
+    "doc_ru": "Пиковая амплитуда синусоиды. Частота задаётся в Transient. В DC напряжение равно нулю.",
+    "doc_en": "Sine peak amplitude. Set frequency in Transient. DC voltage is zero.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.pot-audio",
+    "ru": "Потенциометр громкости 50 кОм",
+    "en": "Volume potentiometer 50 kΩ",
+    "prefix": "RP",
+    "category": "Passive",
+    "pins": [
+      "A",
+      "B",
+      "W"
+    ],
+    "nominal": 50000.0,
+    "unit": "Ω",
+    "model": "Potentiometer",
+    "symbol": "POT",
+    "package": "Trimmer",
+    "limits": [
+      30.0,
+      0.05,
+      0.2
+    ],
+    "dimensions_mm": [
+      10,
+      10,
+      7
+    ],
+    "material": "ceramic / polymer",
+    "formula": "R(A,W) = kR, R(W,B) = (1−k)R",
+    "doc_ru": "A и B — края дорожки, W — движок. Ток измеряется на A.",
+    "doc_en": "A and B are track ends. W is the wiper. Current is measured at A.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.trim",
+    "ru": "Подстроечный резистор 10 кОм",
+    "en": "Trimmer 10 kΩ",
+    "prefix": "RV",
+    "category": "Passive",
+    "pins": [
+      "A",
+      "W"
+    ],
+    "nominal": 10000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R↗",
+    "package": "Trimmer",
+    "limits": [
+      30.0,
+      0.05,
+      0.2
+    ],
+    "dimensions_mm": [
+      10,
+      10,
+      7
+    ],
+    "material": "ceramic / polymer",
+    "formula": "U = I Reff",
+    "doc_ru": "Двухвыводный реостат. Меняйте действующее сопротивление в свойствах.",
+    "doc_en": "Two-terminal rheostat. Edit the effective resistance in the inspector.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.c1n",
+    "ru": "Фильтрующий конденсатор 1 нФ",
+    "en": "Filter capacitor 1 nF",
+    "prefix": "C",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 1e-09,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C",
+    "package": "Film",
+    "limits": [
+      50.0,
+      0.25,
+      0.2
+    ],
+    "dimensions_mm": [
+      7,
+      4,
+      6
+    ],
+    "material": "polyester",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Неполярный. В установившемся режиме ток равен нулю.",
+    "doc_en": "Nonpolar. Current is zero at DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.c1u",
+    "ru": "Разделительный конденсатор 1 мкФ",
+    "en": "Coupling capacitor 1 µF",
+    "prefix": "C",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 1e-06,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C",
+    "package": "Film",
+    "limits": [
+      50.0,
+      0.25,
+      0.2
+    ],
+    "dimensions_mm": [
+      7,
+      4,
+      6
+    ],
+    "material": "polyester",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Неполярный. В установившемся режиме ток равен нулю.",
+    "doc_en": "Nonpolar. Current is zero at DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.c100u",
+    "ru": "Сглаживающий электролит 100 мкФ",
+    "en": "Reservoir capacitor 100 µF",
+    "prefix": "CE",
+    "category": "Passive",
+    "pins": [
+      "+",
+      "-"
+    ],
+    "nominal": 0.0001,
+    "unit": "F",
+    "model": "Capacitor",
+    "symbol": "C+",
+    "package": "Electrolytic",
+    "limits": [
+      16.0,
+      0.5,
+      0.3
+    ],
+    "dimensions_mm": [
+      8,
+      8,
+      12
+    ],
+    "material": "Al / polymer",
+    "formula": "I = C dU/dt",
+    "doc_ru": "Полоса отмечает минус. Обратная полярность вызывает предупреждение. В DC разомкнут.",
+    "doc_en": "Stripe marks negative. Reverse bias raises a warning. Open in DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.l10m",
+    "ru": "Катушка фильтра 10 мГн",
+    "en": "Filter inductor 10 mH",
+    "prefix": "L",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 0.01,
+    "unit": "H",
+    "model": "Inductor",
+    "symbol": "L",
+    "package": "Coil",
+    "limits": [
+      24.0,
+      0.5,
+      0.5
+    ],
+    "dimensions_mm": [
+      12,
+      6,
+      6
+    ],
+    "material": "Cu / ferrite",
+    "formula": "U = L dI/dt",
+    "doc_ru": "Идеальная катушка. В DC моделируется ветвью с нулевым напряжением.",
+    "doc_en": "Ideal coil represented by a zero-voltage branch at DC.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.r680",
+    "ru": "Резистор для светодиода 680 Ом",
+    "en": "LED resistor 680 Ω",
+    "prefix": "R",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 680.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "R",
+    "package": "Axial",
+    "limits": [
+      100.0,
+      0.25,
+      0.25
+    ],
+    "dimensions_mm": [
+      6,
+      2,
+      2
+    ],
+    "material": "ceramic / carbon film",
+    "formula": "U = R I",
+    "doc_ru": "Постоянное сопротивление. Полосы кодируют номинал с допуском 5 %.",
+    "doc_en": "Fixed resistance. Bands encode a 5% nominal value.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
   }
 ]

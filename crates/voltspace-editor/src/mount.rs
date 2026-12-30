@@ -198,8 +198,12 @@ impl Document {
                     }
                 }
                 ui.separator();
-                for (kind, label) in [(Kind::ArduinoNano, "Nano"), (Kind::RaspberryPiPico, "Pico")]
-                {
+                for (kind, label) in [
+                    (Kind::ArduinoNano, "Nano"),
+                    (Kind::RaspberryPiPico, "Pico"),
+                    (Kind::ArduinoUno, "Uno R3"),
+                    (Kind::RaspberryPi40, "Pi 40"),
+                ] {
                     if ui
                         .selectable_label(b.kind == kind, label)
                         .on_hover_text(format!(
@@ -509,7 +513,7 @@ impl Mount {
             let lower = [0, 12 * PITCH];
             let upper = [size[0], 7 * PITCH];
             let panel = [[0, upper[1]], upper, [size[0], lower[1]], lower];
-            let mask = if b.kind == Kind::ArduinoNano {
+            let mask = if matches!(b.kind, Kind::ArduinoNano | Kind::ArduinoUno) {
                 rgb(21, 83, 128)
             } else {
                 rgb(19, 95, 76)
@@ -521,11 +525,22 @@ impl Mount {
             ));
             label(center, name.to_owned(), Color32::WHITE);
             if !self.preview {
-                label(grid(1, 9), "USB".into(), pale);
+                label(
+                    grid(1, 9),
+                    if b.kind == Kind::RaspberryPi40 {
+                        "1 · 2"
+                    } else {
+                        "USB"
+                    }
+                    .into(),
+                    pale,
+                );
             }
             for x in 1..size[0] / PITCH {
                 for (a, z, row) in [(1, 5, 6), (14, 18, 13)] {
-                    let pin = b.kind.header(x, a == 14).unwrap();
+                    let Some(pin) = b.kind.header(x, a == 14) else {
+                        continue;
+                    };
                     let color = match pin {
                         "GND" | "AGND" => rgb(57, 92, 127),
                         "3V3" | "5V" | "VIN" | "VSYS" | "VBUS" => rgb(187, 66, 42),
@@ -710,7 +725,16 @@ impl Mount {
                 g.circle_stroke(flat(other), 72. * scale, Stroke::new(1.7, rgb(0, 141, 118)));
             }
             if let Some(name) = b.kind.header(pt[0] / PITCH, pt[1] >= 14 * PITCH) {
-                label(rect.right_bottom() - vec2(60., 13.), name.to_owned(), gold);
+                let text = if b.kind == Kind::RaspberryPi40 {
+                    format!(
+                        "#{} · {}",
+                        2 * (pt[0] / PITCH) - i32::from(pt[1] < 14 * PITCH),
+                        name
+                    )
+                } else {
+                    name.to_owned()
+                };
+                label(rect.right_bottom() - vec2(60., 13.), text, gold);
             }
         }
         let mut hit = None;

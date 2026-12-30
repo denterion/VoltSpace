@@ -25,6 +25,7 @@ pub(super) enum Icon {
     Close,
     Search,
     Book,
+    Video,
 }
 pub(super) fn button(
     ui: &mut Ui,
@@ -98,6 +99,14 @@ pub(super) fn draw(p: &Painter, center: Pos2, icon: Icon, color: Color32, active
     };
     use Icon::*;
     match icon {
+        Icon::Video => {
+            line(&[(-8, -6), (8, -6), (8, 6), (-8, 6), (-8, -6)]);
+            p.add(Shape::convex_polygon(
+                vec![at(-2, -3), at(4, 0), at(-2, 3)],
+                color,
+                Stroke::NONE,
+            ));
+        }
         Icon::Book => {
             line(&[
                 (-7, 6),
@@ -251,5 +260,207 @@ fn egui_path(points: Vec<Pos2>, fill: Color32, stroke: Stroke) -> epaint::PathSh
         closed: true,
         fill,
         stroke: stroke.into(),
+    }
+}
+
+/// Original 28 × 18 logical-pixel palette glyphs. Also used for the enlarged preview.
+pub(super) fn device(
+    p: &Painter,
+    center: Pos2,
+    spec: &voltspace_components::Spec,
+    s: f32,
+    c: Color32,
+) {
+    let pt = |x: f32, y: f32| center + vec2(x, y) * s;
+    let stroke = Stroke::new((1.45 * s).clamp(1., 2.2), c);
+    let path = |v: &[(i8, i8)]| {
+        p.add(Shape::line(
+            v.iter().map(|&(x, y)| pt(x as f32, y as f32)).collect(),
+            stroke,
+        ));
+    };
+    let leads = || {
+        path(&[(-14, 0), (-8, 0)]);
+        path(&[(8, 0), (14, 0)]);
+    };
+    let box_at = |w: f32| {
+        p.rect_stroke(
+            Rect::from_center_size(center, vec2(w, 14.) * s),
+            1,
+            stroke,
+            StrokeKind::Middle,
+        );
+    };
+    let text = |label: &str| {
+        p.text(
+            center,
+            Align2::CENTER_CENTER,
+            label,
+            FontId::monospace((27. / label.chars().count() as f32).clamp(7., 11.) * s),
+            c,
+        );
+    };
+    let key = spec.symbol.as_str();
+    match key {
+        "BAT" => {
+            path(&[(-14, 0), (-4, 0)]);
+            path(&[(4, 0), (14, 0)]);
+            path(&[(-4, -8), (-4, 8)]);
+            path(&[(4, -4), (4, 4)]);
+            path(&[(-12, -5), (-8, -5)]);
+            path(&[(-10, -7), (-10, -3)]);
+        }
+        "AC" | "FUNC" | "PULSE" | "CLK" => {
+            leads();
+            p.circle_stroke(center, 8. * s, stroke);
+            if matches!(key, "AC" | "FUNC") {
+                path(&[(-6, 0), (-4, -3), (-2, -3), (2, 3), (4, 3), (6, 0)]);
+            } else {
+                path(&[(-6, 3), (-3, 3), (-3, -3), (3, -3), (3, 3), (6, 3)]);
+            }
+        }
+        "SW" | "PB" | "SPDT" => {
+            leads();
+            for x in [-8., 8.] {
+                p.circle_filled(pt(x, 0.), 2. * s, c);
+            }
+            path(&[(-8, 0), (6, -7)]);
+            if key == "PB" {
+                path(&[(0, -4), (0, -8)]);
+                path(&[(-4, -8), (4, -8)]);
+            }
+            if key == "SPDT" {
+                path(&[(7, -7), (14, -7)]);
+            }
+        }
+        "LAMP" | "M" | "A" | "V" => {
+            leads();
+            p.circle_stroke(center, 8. * s, stroke);
+            if key == "LAMP" {
+                path(&[(-5, -5), (5, 5)]);
+                path(&[(5, -5), (-5, 5)]);
+            } else {
+                text(key);
+            }
+        }
+        "F" | "NTC" | "LDR" => {
+            leads();
+            p.rect_stroke(
+                Rect::from_center_size(center, vec2(16., 8.) * s),
+                0,
+                stroke,
+                StrokeKind::Middle,
+            );
+            match key {
+                "F" => path(&[(-8, 0), (8, 0)]),
+                "NTC" => path(&[(-9, 7), (-5, 7), (6, -7)]),
+                _ => {
+                    for x in [-2., 4.] {
+                        p.arrow(pt(x, -9.), vec2(-4., 4.) * s, stroke);
+                    }
+                }
+            }
+        }
+        "OP" => {
+            path(&[(-8, -8), (9, 0), (-8, 8), (-8, -8)]);
+            path(&[(9, 0), (14, 0)]);
+            path(&[(-14, -4), (-8, -4)]);
+            path(&[(-14, 4), (-8, 4)]);
+            path(&[(-6, -3), (-2, -3)]);
+            path(&[(-4, -5), (-4, -1)]);
+            path(&[(-6, 3), (-2, 3)]);
+        }
+        "NPN" | "PNP" | "NMOS" => {
+            path(&[(-14, 0), (-4, 0)]);
+            path(&[(-4, -6), (-4, 6)]);
+            let x = if key == "NMOS" {
+                path(&[(-1, -6), (-1, 6)]);
+                -1
+            } else {
+                -4
+            };
+            path(&[(x, -3), (6, -8), (12, -8)]);
+            path(&[(x, 3), (6, 8), (12, 8)]);
+            if key == "NPN" {
+                p.arrow(pt(-1., 4.5), vec2(7., 3.5) * s, stroke);
+            } else if key == "PNP" {
+                p.arrow(pt(4., 7.), vec2(-7., -3.5) * s, stroke);
+            }
+        }
+        "TR" => {
+            for x in [-1, 1] {
+                path(&[(x, -8), (x, 8)]);
+                path(&[
+                    (13 * x, -7),
+                    (7 * x, -7),
+                    (4 * x, -5),
+                    (7 * x, -2),
+                    (4 * x, 0),
+                    (7 * x, 2),
+                    (4 * x, 5),
+                    (7 * x, 7),
+                    (13 * x, 7),
+                ]);
+            }
+        }
+        "VCVS" | "VCCS" | "BR" => {
+            leads();
+            path(&[(-8, 0), (0, -8), (8, 0), (0, 8), (-8, 0)]);
+            if key == "VCCS" {
+                p.arrow(pt(-4., 0.), vec2(8., 0.) * s, stroke);
+            } else {
+                text(if key == "BR" { "~" } else { "+" });
+            }
+        }
+        "ZD" => {
+            leads();
+            path(&[(-8, 0), (-5, 0), (-5, -6), (5, 0), (-5, 6), (-5, 0)]);
+            path(&[(5, 0), (8, 0)]);
+            path(&[(2, -6), (5, -6), (5, 6), (8, 6)]);
+        }
+        _ => {
+            box_at(20.);
+            for y in [-4, 4] {
+                path(&[(-14, y), (-10, y)]);
+                path(&[(10, y), (14, y)]);
+            }
+            text(match key {
+                "AND" => "&",
+                "OR" => "≥1",
+                "NOT" => "1°",
+                "XOR" => "=1",
+                "NAND" => "&°",
+                "NOR" => "≥1°",
+                "XNOR" => "=1°",
+                "D-FF" => "D",
+                "JK-FF" => "JK",
+                "T FF" => "T",
+                "7SEG" => "8",
+                _ => key,
+            });
+        }
+    }
+}
+
+pub(super) fn equation(p: &Painter, center: Pos2, s: &str, color: Color32) {
+    let line = |v: &[(i8, i8)]| {
+        p.add(Shape::line(
+            v.iter()
+                .map(|&(x, y)| center + vec2(x as f32, y as f32))
+                .collect(),
+            Stroke::new(1.45, color),
+        ));
+    };
+    if s.contains("/dt") || s.contains("sin") {
+        line(&[(-8, 3), (-5, 3), (-2, -6), (2, 6), (5, -3), (8, -3)]);
+    } else if s.contains('/') {
+        line(&[(-8, 0), (8, 0)]);
+        line(&[(-3, -5), (3, -5)]);
+        line(&[(-3, 5), (3, 5)]);
+    } else if s.contains("CLK") || s.starts_with("Y ") {
+        line(&[(-8, 4), (-4, 4), (-4, -4), (3, -4), (3, 4), (8, 4)]);
+    } else {
+        line(&[(-6, 6), (-3, 5), (1, -5), (4, -6), (6, -5)]);
+        line(&[(-5, -1), (4, -1)]);
     }
 }
