@@ -65,6 +65,12 @@ fn main() -> Result {
             editor.mounting_demo(pcb)?;
         }
     }
+    if std::env::args().any(|a| a == "--strip") {
+        editor.strip_demo()?;
+    }
+    if std::env::args().any(|a| a == "--pull") {
+        editor.pull_demo();
+    }
     if std::env::args().any(|a| a == "--esp32") {
         editor.esp32_demo()?;
     }
@@ -215,6 +221,27 @@ fn save(event: On<ScreenshotCaptured>, mut state: ResMut<Capture>) {
             })
             .sum::<usize>()
             > 100
+    } else if std::env::args().any(|a| a == "--pull") {
+        // A cyan trace above a blue trace in the logic analyzer.
+        (340..w - 300)
+            .filter(|&x| {
+                let mut first = None;
+                for y in h * 2 / 3..h - 20 {
+                    let [r, g, b] = frame.get_pixel(x, y).0;
+                    if r < 105 && g > 115 && g >= b {
+                        first.get_or_insert(y);
+                    } else if b > 135
+                        && b > g
+                        && b - r.min(b) > 60
+                        && first.is_some_and(|top| y > top + 5)
+                    {
+                        return true;
+                    }
+                }
+                false
+            })
+            .count()
+            > 250
     } else if std::env::args().any(|a| a == "--scope") {
         // Require both trace pixels in the floating window and copper leads in the scene.
         let leads = (h / 4..h * 2 / 3)

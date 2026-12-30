@@ -373,6 +373,18 @@ impl Editor {
         d.logic.duration = 12.;
         d.logic.invalidate();
     }
+    pub fn pull_demo(&mut self) {
+        let (p, bus) = pull_circuit();
+        self.next += 1;
+        self.open(Ok(p), format!("pull-{}", self.next));
+        self.view(false);
+        self.digital_analyzer();
+        let d = self.doc_mut();
+        d.select(Some(bus));
+        d.canvas.request_fit = true;
+        d.logic.settings.stop_ns = 4000;
+        d.logic.playing = true;
+    }
     pub fn counter_demo(&mut self) {
         let (p, rst, id) = demo();
         self.next += 1;
@@ -397,6 +409,55 @@ impl Editor {
         ];
         d.logic.playing = true;
     }
+}
+fn pull_circuit() -> (Project, Object) {
+    let mut p = Project::blank("Open drain · 1 MHz".into());
+    let mut add = |key: &str, x, y| {
+        let spec = voltspace_components::builtins()
+            .iter()
+            .find(|s| s.id == key)
+            .unwrap();
+        scene::place_spec(&mut p, spec, [x, y, 0.]);
+        p.circuit
+            .components
+            .last()
+            .unwrap()
+            .all_nodes()
+            .collect::<Vec<_>>()
+    };
+    let clock = add("vs.clock", 4., 0.);
+    let gate = add("vs.open-drain", 1., 0.);
+    let pull = add("vs.pull-up", -2., -2.);
+    let led = add("vs.logic-indicator", -4., 0.);
+    p.circuit.components[0].parameter.value_si = 1e6;
+    let ground = p.simulation.ground;
+    for pair in [
+        [clock[0], gate[2]],
+        [gate[0], pull[0]],
+        [pull[0], led[0]],
+        [clock[1], ground],
+        [gate[1], ground],
+        [pull[1], gate[1]],
+        [led[1], pull[1]],
+    ] {
+        scene::connect(&mut p, pair, vec![]);
+    }
+    let mut sheet = p.schematic().expect("valid pull-up topology");
+    sheet.routes.clear();
+    sheet.anchors.insert(ground, [-22., 9.]);
+    for (part, (center, turn)) in p.circuit.components.iter().zip([
+        ([-16., 1.5], 2),
+        ([2., 0.], 0),
+        ([2., -9.], 0),
+        ([2., -17.], 0),
+    ]) {
+        sheet
+            .parts
+            .insert(part.id, voltspace_project::sheet::Pose { center, turn });
+    }
+    sheet.routes.insert(p.circuit.wires[4].id, vec![[8., 9.]]);
+    p.set_sheet(sheet);
+    (p, gate[0])
 }
 fn demo() -> (Project, Object, Object) {
     let mut p = Project::blank("Counter HEX".into());
@@ -476,6 +537,34 @@ mod tests {
             .unwrap();
         scene::place_spec(p, s, [0.; 3]);
         p.circuit.components.last().unwrap().all_nodes().collect()
+    }
+    #[test]
+    fn weak_pulls_yield_to_active_outputs_and_preserve_conflicts() {
+        let (mut p, bus) = pull_circuit();
+        let run = |p: &Project| {
+            sim::simulate(
+                &p.circuit,
+                p.simulation,
+                &sim::Settings {
+                    stop_ns: 2000,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        let r = run(&p);
+        assert!(r.conflicts.is_empty());
+        let samples = [100, 600].map(|ns| r.sample(bus, ns).unwrap().value);
+        assert!(samples.contains(&Low) && samples.contains(&High));
+        let released = if samples[0] == High { 100 } else { 600 };
+        let driven = 700 - released;
+        let down = place(&mut p, "vs.pull-down");
+        scene::connect(&mut p, [down[0], bus], vec![]);
+        let r = run(&p);
+        let c = r.sample(bus, released).unwrap();
+        assert_eq!((c.value, c.conflict), (X, true));
+        let c = r.sample(bus, driven).unwrap();
+        assert_eq!((c.value, c.conflict), (Low, false));
     }
     #[test]
     fn catalog_pin_contracts() {

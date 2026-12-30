@@ -1,5 +1,9 @@
 # Архитектура VoltSpace 0.1
 
+## Alpha 11
+
+Плата хранит границы сегментов отдельно от схемы. Контакты получают группу по ряду и началу сегмента при сборке монтажной цепи. В цифровом решателе слабые источники группируются по сетям до обработки событий. После каждого изменения драйверов решатель обращается к подтяжкам только при Z на всех активных выходах.
+
 ## Alpha 10
 
 Board::group defines passive connectivity for sockets and stripboard rows. Meter kinds are stored in the circuit. The signal module computes readings from captured voltage traces for the instrument window, inspector and CSV. Digital layout maps catalog terminals to ordered inputs and outputs, independently of their physical positions.

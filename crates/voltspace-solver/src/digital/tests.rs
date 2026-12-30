@@ -179,3 +179,17 @@ fn wide_gates_and_arithmetic_exhaustive() {
     assert_eq!(OpenDrain.evaluate(&[High]).unwrap(), [Low]);
     assert_eq!(Repeater.evaluate(&[Z]).unwrap(), [X]);
 }
+
+#[test]
+fn active_low_enable_and_open_source() {
+    assert_eq!(OpenSource.evaluate(&[Low]).unwrap(), [Z]);
+    assert_eq!(OpenSource.evaluate(&[High]).unwrap(), [High]);
+    assert_eq!(OpenSource.evaluate(&[Z]).unwrap(), [X]);
+    for bit in [High, Low, X, Z] {
+        assert_eq!(BufferLow.evaluate(&[bit, High]).unwrap(), [Z]);
+        assert_eq!(
+            BufferLow.evaluate(&[bit, Low]).unwrap(),
+            [if bit == Z { X } else { bit }]
+        );
+    }
+}

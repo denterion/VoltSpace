@@ -401,6 +401,19 @@ impl Editor {
             ) {
                 self.doc_mut().mount.open = true;
             }
+            if item(
+                ui,
+                if self.settings.english {
+                    "Stripboard · resistor bypass"
+                } else {
+                    "Полосовая плата · шунтирование R1"
+                },
+                "",
+                true,
+            ) && let Err(e) = self.strip_demo()
+            {
+                self.doc_mut().report(e);
+            }
             if item(ui, "ESP32 · IO34 · 3.3 V", "", true)
                 && let Err(e) = self.esp32_demo()
             {
@@ -437,6 +450,18 @@ impl Editor {
                 true,
             ) {
                 self.counter_demo();
+            }
+            if item(
+                ui,
+                if self.settings.english {
+                    "Open drain and pull-up"
+                } else {
+                    "Открытый сток и подтяжка"
+                },
+                "",
+                true,
+            ) {
+                self.pull_demo();
             }
             if item(
                 ui,

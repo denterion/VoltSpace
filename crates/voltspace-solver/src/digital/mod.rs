@@ -150,6 +150,9 @@ pub fn simulate(c: &Circuit, cfg: SimulationConfig, settings: &Settings) -> Resu
         );
     }
     let mut drivers = Vec::<Driver>::new();
+    // Resolve constant weak drivers once. They only participate when every
+    // normal driver on the net releases it, including external stimuli.
+    let mut pulls = BTreeMap::<Id, Vec<Level>>::new();
     let mut by_net = BTreeMap::<Id, Vec<usize>>::new();
     let mut consumers = BTreeMap::<Id, Vec<usize>>::new();
     let mut external = BTreeMap::new();
@@ -204,6 +207,13 @@ pub fn simulate(c: &Circuit, cfg: SimulationConfig, settings: &Settings) -> Resu
         for pin in outputs.split_whitespace() {
             let id = net(pin);
             record.labels.insert(id, format!("{}.{}", part.name, pin));
+            if matches!(kind, Kind::PullUp | Kind::PullDown) {
+                pulls
+                    .entry(id)
+                    .or_default()
+                    .push(if kind == Kind::PullUp { High } else { Low });
+                continue;
+            }
             let driver = attach(id, X);
             output_drivers.push(driver);
             match kind {
@@ -248,6 +258,10 @@ pub fn simulate(c: &Circuit, cfg: SimulationConfig, settings: &Settings) -> Resu
                 .unwrap_or(settings.delay_ns),
         });
     }
+    let biases: BTreeMap<_, _> = pulls
+        .into_iter()
+        .map(|(net, levels)| (net, resolve(levels)))
+        .collect();
     queue.insert(0, initial);
     for s in &settings.stimuli {
         let net = *record
@@ -305,6 +319,11 @@ pub fn simulate(c: &Circuit, cfg: SimulationConfig, settings: &Settings) -> Resu
                     .flatten()
                     .map(|&i| drivers[i].level),
             );
+            let (value, conflict) = if value == Z {
+                biases.get(&id).copied().unwrap_or((Z, false))
+            } else {
+                (value, conflict)
+            };
             let trace = record.traces.get_mut(&id).unwrap();
             let prev = *trace.last().unwrap();
             if (value, conflict) == (prev.value, prev.conflict) {

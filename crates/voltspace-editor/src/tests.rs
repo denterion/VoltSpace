@@ -1149,6 +1149,58 @@ fn thermal_lab_cooling_pause_reset_and_ideal_mode() {
 }
 
 #[test]
+fn strip_pointer_restores_and_cuts_copper() {
+    let mut screen = Screen::new();
+    screen.editor.strip_demo().unwrap();
+    screen.frame(vec![]);
+    screen.frame(vec![]);
+    for expected in [false, true] {
+        screen.click(736., 272.);
+        let board = screen
+            .editor
+            .doc()
+            .session
+            .project()
+            .layout
+            .board
+            .as_ref()
+            .unwrap();
+        assert_eq!(board.strip_cuts.contains(&[3, 8]), expected);
+    }
+}
+
+#[test]
+fn strip_cut_roundtrip_and_history() {
+    let mut editor = editor();
+    editor.strip_demo().unwrap();
+    let t = editor.t();
+    let d = editor.doc_mut();
+    let initial = d.session.project().clone();
+    let read = |p: &Project| {
+        let b = p.layout.board.as_ref().unwrap();
+        let (c, cfg) = b.assembled(p).unwrap();
+        voltspace_solver::solve(&c, cfg).unwrap().volts[&c.components[2].nodes()[0]]
+    };
+    let restored = Project::decode(&serde_json::to_string(&initial).unwrap()).unwrap();
+    assert_eq!(restored, initial);
+    assert!((read(&restored) - 6.).abs() < 1e-10);
+    let mut next = restored;
+    next.layout
+        .board
+        .as_mut()
+        .unwrap()
+        .toggle_cut([3, 8])
+        .unwrap();
+    assert_eq!(next.circuit, initial.circuit);
+    assert!(d.edit(Command::Replace(next), t));
+    assert!((read(d.session.project()) - 9.).abs() < 1e-10);
+    d.history(false, t);
+    assert_eq!(*d.session.project(), initial);
+    d.history(true, t);
+    assert!((read(d.session.project()) - 9.).abs() < 1e-10);
+}
+
+#[test]
 fn esp32_physical_divider_matches_schematic() {
     let mut e = editor();
     e.esp32_demo().unwrap();

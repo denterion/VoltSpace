@@ -60,7 +60,7 @@ fn teaching_parts_follow_their_dc_models() {
 }
 #[test]
 fn complete_catalog_roundtrip_and_blocking() {
-    assert_eq!(builtins().len(), 130);
+    assert_eq!(builtins().len(), 134);
     // The full library exceeds the 256-node project budget. Keep the
     // original 65-part stress case and round-trip additional presets too.
     for batch in builtins().chunks(65) {

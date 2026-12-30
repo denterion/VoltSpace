@@ -6,6 +6,7 @@ enum Action {
     Place,
     Route,
     Via,
+    Cut,
     Remove,
 }
 pub(super) struct Mount {
@@ -80,6 +81,35 @@ impl Editor {
         self.doc_mut().mount.open = true;
         Ok(())
     }
+    pub fn strip_demo(&mut self) -> VsResult<()> {
+        let mut p = voltspace_labs::divider()?;
+        p.name = "R1 · R2 · Stripboard".into();
+        let mut board = Board::new(Kind::Strip16);
+        for (part, pair) in p.circuit.components.iter().zip([
+            [[2, 3], [2, 12]],
+            [[6, 3], [6, 7]],
+            [[14, 3], [14, 12]],
+        ]) {
+            board.parts.insert(
+                part.id,
+                pair.map(|pt| Pad::new(pt.map(|x| x * PITCH))).to_vec(),
+            );
+        }
+        board.tracks.push(Track {
+            a: [11 * PITCH, 7 * PITCH],
+            b: [11 * PITCH, 3 * PITCH],
+            width: 50,
+            back: false,
+        });
+        board.toggle_cut([3, 8])?;
+        p.set_board(board)?;
+        self.next += 1;
+        self.open(Ok(p), format!("strip-{}", self.next));
+        let m = &mut self.doc_mut().mount;
+        m.open = true;
+        m.tool = Action::Cut;
+        Ok(())
+    }
     pub fn mounting_demo(&mut self, pcb: bool) -> VsResult<()> {
         let mut p = voltspace_labs::divider()?;
         let mut b = Board::new(if pcb { Kind::Pcb } else { Kind::Half });
@@ -148,6 +178,10 @@ impl Document {
             .cloned()
             .unwrap_or_else(|| Board::new(Kind::Half));
         let pcb = b.kind == Kind::Pcb;
+        let strips = b.kind.prototyping().is_some_and(|(_, strip)| strip);
+        if m.tool == Action::Cut && !strips {
+            m.tool = Action::Place;
+        }
         if m.check.is_none() {
             m.check = Some(b.inspect(p))
         }
@@ -194,9 +228,11 @@ impl Document {
                         },
                     ),
                     (Action::Via, "Via"),
+                    (Action::Cut, tr("Разрез", "Cut")),
                     (Action::Remove, tr("Снять", "Remove")),
                 ] {
                     if (pcb || tool != Action::Via)
+                        && (strips || tool != Action::Cut)
                         && ui
                             .selectable_label(m.tool == tool && !m.preview, name)
                             .clicked()
@@ -475,6 +511,8 @@ impl Document {
                 ui.vertical(|ui|{
  let tip=if m.preview{
  tr("3D · ЛКМ — вращение, колесо — масштаб","3D · drag to orbit, wheel to zoom")
+ }else if m.tool==Action::Cut{
+ tr("Щёлкните между отверстиями, чтобы разрезать полосу. Повторный щелчок восстановит медь.","Click between holes to cut a strip. Click the gap again to restore copper.")
  }else{
  tr("ЛКМ — действие  ·  ПКМ — отмена  ·  СКМ — сдвиг  ·  Колесо — масштаб",
  "Click to edit  ·  right click to cancel  ·  middle drag to pan  ·  wheel to zoom")
@@ -650,8 +688,25 @@ impl Mount {
             let copper = rgb(179, 103, 50);
             if strip {
                 for y in 1..=18 {
+                    let mut start = PITCH;
+                    for &[_, left] in b.strip_cuts.range([y, 1]..[y, w]) {
+                        let mid = left * PITCH + PITCH / 2;
+                        line(
+                            flat([start, y * PITCH]),
+                            flat([mid - 40, y * PITCH]),
+                            160. * scale,
+                            copper,
+                        );
+                        line(
+                            flat([mid, y * PITCH - 96]),
+                            flat([mid, y * PITCH + 96]),
+                            2.,
+                            rgb(155, 35, 41),
+                        );
+                        start = mid + 40;
+                    }
                     line(
-                        flat([PITCH, y * PITCH]),
+                        flat([start, y * PITCH]),
                         flat([w * PITCH, y * PITCH]),
                         160. * scale,
                         copper,
@@ -819,6 +874,28 @@ impl Mount {
             return false;
         };
         let delta = (pos - center) / scale + vec2(w, h) * 0.5;
+        if self.tool == Action::Cut {
+            if let Some(gap @ [row, left]) =
+                b.strip_gap([delta.x.round() as i32, delta.y.round() as i32])
+            {
+                let mid = left * PITCH + PITCH / 2;
+                let restore = b.strip_cuts.contains(&gap);
+                line(
+                    flat([mid, row * PITCH - 110]),
+                    flat([mid, row * PITCH + 110]),
+                    3.,
+                    if restore {
+                        rgb(0, 170, 102)
+                    } else {
+                        rgb(230, 49, 60)
+                    },
+                );
+                if r.clicked() {
+                    return b.toggle_cut(gap).is_ok();
+                }
+            }
+            return false;
+        }
         let step = if pcb { 50. } else { PITCH as f32 };
         let snap = |v: f32| ((v / step).round() * step) as i32;
         let mut pt = [snap(delta.x), snap(delta.y)];

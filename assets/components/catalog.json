@@ -4350,5 +4350,136 @@
     "doc_en": "Transconductance in siemens. Current flows from OUT+ to OUT−.",
     "source": "VoltSpace · educational design 1",
     "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.pull-up",
+    "ru": "Цифровая подтяжка к 1",
+    "en": "Digital pull-up",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "PU",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = weak 1",
+    "doc_ru": "Задаёт 1 на свободной линии. Без расчёта сопротивления.",
+    "doc_en": "Biases a released line high. No resistance model.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.pull-down",
+    "ru": "Цифровая подтяжка к 0",
+    "en": "Digital pull-down",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "PD",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = weak 0",
+    "doc_ru": "Задаёт 0 на свободной линии. Без расчёта сопротивления.",
+    "doc_en": "Biases a released line low. No resistance model.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.open-source",
+    "ru": "Открытый исток",
+    "en": "Open-source driver",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "A"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "OS",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = A ? 1 : Z",
+    "doc_ru": "При A = 0 выход отключён.",
+    "doc_en": "Output is released for A = 0.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.tristate-low",
+    "ru": "Буфер с активным нулём",
+    "en": "Active-low tri-state buffer",
+    "prefix": "U",
+    "category": "Digital",
+    "pins": [
+      "Y",
+      "GND",
+      "D",
+      "EN_N"
+    ],
+    "nominal": 5.0,
+    "unit": "V",
+    "model": "Unavailable",
+    "symbol": "/OE",
+    "package": "Chip",
+    "limits": [
+      5.5,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      10,
+      7,
+      3
+    ],
+    "material": "Si / epoxy",
+    "formula": "Y = EN_N ? Z : D",
+    "doc_ru": "Передаёт данные при низком уровне EN_N.",
+    "doc_en": "Drives D when EN_N is low.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
   }
 ]

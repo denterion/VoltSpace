@@ -2,17 +2,17 @@
 
 <video controls preload="metadata" width="100%" src="voltspace-intro.mp4"></video>
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.10/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.11/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-**Alpha 10** · 130 catalog entries, 18 virtual instruments and 18 mounting profiles. New additions include 22 event-driven logic devices and 13 analog presets.
+**Alpha 11** · 134 catalog entries, 18 virtual instruments and 18 mounting profiles.
 
-- Open **Laboratory → ESP32 · IO34 · 3.3 V** and run the physical DC check. Expect 2.2 V across R2 with an external 3.3 V supply.
-- Choose the true RMS voltmeter under **Laboratory → Instruments** for a generator example. Add the same instrument to your own project from **Tools**.
-- ESP32, Mega 2560 and Pi 26 are passive teaching adapters. Firmware execution and MCU input circuits are outside this model.
+- Open **Laboratory → Stripboard · resistor bypass**. Run **Assembly DC** and check R2 (6 V). Use **Cut** on the red gap in row 3 between holes 8 and 9. Run the check again. Continuous copper bypasses R1 and R2 now reads 9 V. Click the gap again to restore the cut.
+- Open **Laboratory → Open drain and pull-up**. Compare the 1 MHz clock and bus traces. The driver pulls low or releases the bus. A weak pull-up sets the released bus high.
+- The catalog also includes a pull-down, an open-source output and a tri-state buffer with active-low enable. Pulls model logic strength only. Projects with strip cuts require Alpha 11 or later.
 
 Run the application from a writable folder with a graphics driver supporting Vulkan or DirectX 12. On Windows open VoltSpace.exe. On Linux start ./voltspace under X11 or XWayland. Select EN or RU at the top. Lesson text is in Russian.
 

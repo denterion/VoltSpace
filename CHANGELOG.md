@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.11 · Stripboard cuts and digital pulls
+
+- Cut and reconnect individual copper strips on both stripboard sizes. Assembly DC uses the resulting segments. Project storage and history preserve cuts.
+- Four digital parts and two editable laboratory circuits. Active drivers take priority over weak pulls. Opposing pulls on a released bus report a conflict.
+
 ## 0.1.0-alpha.10 · ESP32, instruments and digital logic
 
 **Alpha 10** · 130 catalog entries, 18 virtual instruments and 18 mounting profiles. New additions include 22 event-driven logic devices and 13 analog presets.

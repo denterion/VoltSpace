@@ -57,6 +57,9 @@ pub struct Board {
     pub parts: BTreeMap<Id, Vec<Pad>>,
     pub tracks: Vec<Track>,
     pub vias: Vec<Pad>,
+    /// One-based [row, column immediately left of the gap], in hole indices.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub strip_cuts: BTreeSet<Point>,
 }
 // Logical breakout strips, USB to the left. No GPIO drivers or implicit sources.
 const ESP32: [&[&str]; 2] = [
@@ -221,7 +224,32 @@ impl Board {
             parts: BTreeMap::new(),
             tracks: vec![],
             vias: vec![],
+            strip_cuts: BTreeSet::new(),
         }
+    }
+    fn valid_gap(&self, [row, left]: Point) -> bool {
+        self.kind.prototyping().is_some_and(|(width, strip)| {
+            strip && (1..=18).contains(&row) && (1..width).contains(&left)
+        })
+    }
+    /// Return the gap nearest to the cursor in board coordinates. A click on a pad is ignored.
+    pub fn strip_gap(&self, [x, y]: Point) -> Option<Point> {
+        let left = x.div_euclid(PITCH);
+        let row = (y.checked_add(PITCH / 2)?).div_euclid(PITCH);
+        let gap = [row, left];
+        (self.valid_gap(gap)
+            && x.abs_diff(left * PITCH + PITCH / 2) <= (PITCH / 3) as u32
+            && y.abs_diff(row * PITCH) <= (PITCH / 3) as u32)
+            .then_some(gap)
+    }
+    pub fn toggle_cut(&mut self, gap: Point) -> Result<()> {
+        if !self.valid_gap(gap) {
+            return Err(Error::Invalid("strip cut position"));
+        }
+        if !self.strip_cuts.insert(gap) {
+            self.strip_cuts.remove(&gap);
+        }
+        Ok(())
     }
     pub fn holes(&self) -> impl Iterator<Item = Point> + '_ {
         (1..=self.kind.columns())
@@ -238,9 +266,18 @@ impl Board {
             return None;
         }
         if let Some((_, strip)) = self.kind.prototyping() {
-            return (1..=18)
-                .contains(&y)
-                .then_some([if strip { 1 } else { x }, y]);
+            if !(1..=18).contains(&y) {
+                return None;
+            }
+            let start = if strip {
+                self.strip_cuts
+                    .range([y, 1]..[y, x])
+                    .next_back()
+                    .map_or(1, |[_, left]| left + 1)
+            } else {
+                x
+            };
+            return Some([start, y]);
         }
         if self.kind.breakout().is_some() {
             let lower = match y {
@@ -277,6 +314,11 @@ impl Board {
     }
     pub fn validate(&self, c: &Circuit) -> Result<()> {
         let pcb = self.kind == Kind::Pcb;
+        if self.strip_cuts.len() > 31 * 18
+            || self.strip_cuts.iter().any(|&gap| !self.valid_gap(gap))
+        {
+            return Err(Error::Invalid("strip cut position"));
+        }
         if !self.size.iter().all(|v| (500..=50000).contains(v))
             || (!pcb && (self.size != Self::new(self.kind).size || !self.vias.is_empty()))
             || self.tracks.len() > 1024
@@ -570,6 +612,35 @@ mod tests {
     use super::*;
     fn divider() -> Project {
         Project::decode(include_str!("../../../assets/examples/divider.volt.json")).unwrap()
+    }
+    #[test]
+    fn strip_segments_and_invalid_gaps() {
+        for (kind, width) in [(Kind::Strip16, 16), (Kind::Strip32, 32)] {
+            let mut b = Board::new(kind);
+            let pt = |x, y| [x * PITCH, y * PITCH];
+            assert_eq!(b.strip_gap(pt(1, 1)), None);
+            assert_eq!(b.strip_gap([PITCH * 3 / 2, PITCH]), Some([1, 1]));
+            for gap in [[1, 1], [1, width - 1], [18, 4]] {
+                b.toggle_cut(gap).unwrap();
+            }
+            for row in 1..=18 {
+                for x in 1..width {
+                    assert_eq!(
+                        b.group(pt(x, row)) == b.group(pt(x + 1, row)),
+                        !b.strip_cuts.contains(&[row, x])
+                    );
+                }
+            }
+            for gap in [[0, 2], [1, 0], [1, width], [19, 1]] {
+                assert!(b.toggle_cut(gap).is_err());
+            }
+            b.toggle_cut([1, 1]).unwrap();
+            assert_eq!(b.group(pt(1, 1)), b.group(pt(2, 1)));
+        }
+        let mut b = Board::new(Kind::Perf12);
+        assert!(b.toggle_cut([1, 1]).is_err());
+        b.strip_cuts.insert([1, 1]);
+        assert!(b.validate(&divider().circuit).is_err());
     }
     #[test]
     fn expanded_boards_roundtrip_and_grouping() {
