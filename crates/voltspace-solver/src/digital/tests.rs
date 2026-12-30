@@ -120,3 +120,62 @@ fn ram_write_read_and_release() {
     p[7] = Low;
     assert_eq!(ram.step(Ram, &p).unwrap(), [Z; 4]);
 }
+
+#[test]
+fn wide_gates_and_arithmetic_exhaustive() {
+    for n in [3, 4] {
+        for gate in ["and", "or", "xor", "nand", "nor", "xnor"] {
+            let rows = truth_table(&format!("vs.{gate}{n}")).unwrap();
+            assert_eq!(rows.len(), 1 << n);
+            for (input, output) in rows {
+                let ones = input.iter().filter(|&&b| b == High).count();
+                let wanted = match gate {
+                    "and" => ones == n,
+                    "or" => ones > 0,
+                    "nand" => ones < n,
+                    "nor" => ones == 0,
+                    "xor" => ones % 2 == 1,
+                    _ => ones % 2 == 0,
+                };
+                assert_eq!(output, [if wanted { High } else { Low }]);
+            }
+        }
+    }
+    for v in 0..8 {
+        let x = bits(v, 3);
+        let (a, b, c) = ((v & 1) as i32, ((v >> 1) & 1) as i32, ((v >> 2) & 1) as i32);
+        let sub = |y: Vec<Level>| i32::from(y[0] == High) - 2 * i32::from(y[1] == High);
+        assert_eq!(sub(Subtractor.evaluate(&x).unwrap()), a - b - c);
+        assert_eq!(sub(HalfSub.evaluate(&x[..2]).unwrap()), a - b);
+        assert_eq!(
+            HalfAdder.evaluate(&x[..2]).unwrap(),
+            bits((a + b) as usize, 2)
+        );
+        assert_eq!(
+            Majority.evaluate(&x).unwrap(),
+            bits(usize::from(a + b + c >= 2), 1)
+        );
+        assert_eq!(
+            Compare.evaluate(&x[..2]).unwrap(),
+            bits(1usize << ((a - b + 1) as usize), 3)
+        );
+        assert_eq!(
+            Implication.evaluate(&x[..2]).unwrap(),
+            bits(usize::from(a <= b), 1)
+        );
+    }
+    for v in 0..64 {
+        let input = bits(v, 6);
+        let selected = v >> 4;
+        let value = Mux4.evaluate(&input).unwrap()[0];
+        assert_eq!(value, input[selected]);
+        assert_eq!(
+            Demux4.evaluate(&[value, input[4], input[5]]).unwrap(),
+            bits(usize::from(value == High) << selected, 4)
+        );
+    }
+    assert_eq!(Majority.evaluate(&[Low, Z, Low]).unwrap(), [Low]);
+    assert_eq!(OpenDrain.evaluate(&[Low]).unwrap(), [Z]);
+    assert_eq!(OpenDrain.evaluate(&[High]).unwrap(), [Low]);
+    assert_eq!(Repeater.evaluate(&[Z]).unwrap(), [X]);
+}

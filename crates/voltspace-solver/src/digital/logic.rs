@@ -3,6 +3,16 @@ use voltspace_core::{Error, Result};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
+    Majority,
+    HalfAdder,
+    HalfSub,
+    Subtractor,
+    Compare,
+    Implication,
+    Repeater,
+    OpenDrain,
+    Mux4,
+    Demux4,
     And,
     Or,
     Not,
@@ -33,6 +43,28 @@ use Kind::*;
 /// Inputs and outputs are ordered by function. The schematic terminal order may differ.
 pub fn layout(id: &str) -> Option<(Kind, &'static str, &'static str)> {
     Some(match id {
+        "vs.majority" => (Majority, "A B C", "Y"),
+        "vs.half-adder" => (HalfAdder, "A B", "SUM COUT"),
+        "vs.half-sub" => (HalfSub, "A B", "DIFF BOR"),
+        "vs.subtractor" => (Subtractor, "A B BIN", "DIFF BOR"),
+        "vs.compare" => (Compare, "A B", "LT EQ GT"),
+        "vs.implication" => (Implication, "A B", "Y"),
+        "vs.buffer" => (Repeater, "A", "Y"),
+        "vs.open-drain" => (OpenDrain, "A", "Y"),
+        "vs.mux4" => (Mux4, "D0 D1 D2 D3 S0 S1", "Y"),
+        "vs.demux4" => (Demux4, "D S0 S1", "Y0 Y1 Y2 Y3"),
+        "vs.and3" => (And, "A B C", "Y"),
+        "vs.and4" => (And, "A B C D", "Y"),
+        "vs.or3" => (Or, "A B C", "Y"),
+        "vs.or4" => (Or, "A B C D", "Y"),
+        "vs.xor3" => (Xor, "A B C", "Y"),
+        "vs.xor4" => (Xor, "A B C D", "Y"),
+        "vs.nand3" => (Nand, "A B C", "Y"),
+        "vs.nand4" => (Nand, "A B C D", "Y"),
+        "vs.nor3" => (Nor, "A B C", "Y"),
+        "vs.nor4" => (Nor, "A B C D", "Y"),
+        "vs.xnor3" => (Xnor, "A B C", "Y"),
+        "vs.xnor4" => (Xnor, "A B C D", "Y"),
         "vs.and" => (And, "A B", "Y"),
         "vs.or" => (Or, "A B", "Y"),
         "vs.not" => (Not, "A", "Y"),
@@ -142,12 +174,33 @@ impl Kind {
         let invalid = || Error::Invalid("combinational inputs");
         let y = match (self, p) {
             (Not, [a]) => vec![a.invert()],
-            (And | Or | Nand | Nor | Xor | Xnor, [a, b]) => {
-                let y = match self {
-                    And | Nand => a.and(*b),
-                    Or | Nor => a.or(*b),
-                    _ => a.xor(*b),
+            (Repeater, [a]) => vec![a.bit()],
+            (Implication, [a, b]) => vec![a.invert().or(*b)],
+            (OpenDrain, [a]) => vec![mux(Z, Low, *a)],
+            (HalfAdder, [a, b]) => vec![a.xor(*b), a.and(*b)],
+            (HalfSub, [a, b]) => vec![a.xor(*b), a.invert().and(*b)],
+            (Subtractor, [a, b, c]) => {
+                vec![a.xor(*b).xor(*c), a.invert().and(b.or(*c)).or(b.and(*c))]
+            }
+            (Compare, [a, b]) => vec![a.invert().and(*b), a.xor(*b).invert(), a.and(b.invert())],
+            (Majority, [a, b, c]) => vec![a.and(*b).or(a.and(*c)).or(b.and(*c))],
+            (Mux4, [a, b, c, d, s0, s1]) => vec![mux(
+                mux(a.bit(), b.bit(), *s0),
+                mux(c.bit(), d.bit(), *s0),
+                *s1,
+            )],
+            (Demux4, [d, s0, s1]) => Decoder
+                .evaluate(&[*s0, *s1])?
+                .into_iter()
+                .map(|en| d.and(en))
+                .collect(),
+            (And | Or | Nand | Nor | Xor | Xnor, [a, b, tail @ ..]) if tail.len() <= 2 => {
+                let combine = match self {
+                    And | Nand => Level::and,
+                    Or | Nor => Level::or,
+                    _ => Level::xor,
                 };
+                let y = tail.iter().copied().fold(combine(*a, *b), combine);
                 vec![if matches!(self, Nand | Nor | Xnor) {
                     y.invert()
                 } else {

@@ -726,6 +726,14 @@ impl Editor {
                 }
             }
         }
+        if let Some(label) = c.as_ref().and_then(|part| d.rack.sample_label(part, en)) {
+            ui.weak(if en {
+                "Recorded signal"
+            } else {
+                "Запись сигнала"
+            });
+            ui.colored_label(p.sky, RichText::new(label).monospace());
+        }
         if overlay || c.as_ref().is_some_and(|c| c.meter().is_some()) {
             ui.weak(if en {
                 "DC operating point"

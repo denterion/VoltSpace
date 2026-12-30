@@ -58,6 +58,28 @@ impl Editor {
     pub fn mount_preview(&mut self) {
         self.doc_mut().mount.preview = true;
     }
+    /// External 3.3 V divider. The DevKit header contributes passive contacts only.
+    pub fn esp32_demo(&mut self) -> VsResult<()> {
+        let mut p = voltspace_labs::divider()?;
+        p.name = "ESP32 · IO34".into();
+        p.circuit.components[0].parameter.value_si = 3.3;
+        let mut b = Board::new(Kind::Esp32);
+        for (c, pair) in p.circuit.components.iter().zip([
+            [[1, 1], [14, 1]],
+            [[1, 3], [5, 3]],
+            [[5, 4], [14, 4]],
+        ]) {
+            b.parts.insert(
+                c.id,
+                pair.map(|pt| Pad::new(pt.map(|x| x * PITCH))).to_vec(),
+            );
+        }
+        p.set_board(b)?;
+        self.next += 1;
+        self.open(Ok(p), format!("esp32-{}", self.next));
+        self.doc_mut().mount.open = true;
+        Ok(())
+    }
     pub fn mounting_demo(&mut self, pcb: bool) -> VsResult<()> {
         let mut p = voltspace_labs::divider()?;
         let mut b = Board::new(if pcb { Kind::Pcb } else { Kind::Half });
@@ -198,33 +220,90 @@ impl Document {
                     }
                 }
                 ui.separator();
-                for (kind, label) in [
-                    (Kind::ArduinoNano, "Nano"),
-                    (Kind::RaspberryPiPico, "Pico"),
-                    (Kind::ArduinoUno, "Uno R3"),
-                    (Kind::RaspberryPi40, "Pi 40"),
-                ] {
-                    if ui
-                        .selectable_label(b.kind == kind, label)
-                        .on_hover_text(format!(
-                            "{} · {}",
-                            kind.breakout().unwrap(),
-                            tr(
-                                "Новая плата расширения, заменит монтаж",
-                                "New breakout, replaces the layout"
-                            )
-                        ))
-                        .clicked()
-                        && b.kind != kind
-                    {
-                        b = Board::new(kind);
-                        changed = true;
-                        m.tool = Action::Place;
-                        m.preview = false;
-                        m.zoom = 1.;
-                        m.pan = Vec2::ZERO;
-                    }
-                }
+                ui.menu_button(
+                    match b.kind.prototyping() {
+                        Some((w, strip)) => format!(
+                            "{} {w}×18",
+                            if strip {
+                                tr("Полосы", "Strip")
+                            } else {
+                                tr("Площадки", "Pads")
+                            }
+                        ),
+                        None => b
+                            .kind
+                            .breakout()
+                            .unwrap_or(tr("Платы", "Boards"))
+                            .to_owned(),
+                    },
+                    |ui| {
+                        for (kind, label) in [
+                            (Kind::ArduinoNano, "Arduino Nano"),
+                            (Kind::RaspberryPiPico, "Pico"),
+                            (Kind::ArduinoUno, "Uno R3"),
+                            (Kind::RaspberryPi40, "Pi 40"),
+                            (Kind::ArduinoMega, "Mega 2560 R3"),
+                            (Kind::RaspberryPi26, "Pi 26 rev. 2"),
+                            (Kind::Esp32, "ESP32-DevKitC V4"),
+                            (Kind::Esp32S3, "ESP32-S3-DevKitC-1"),
+                            (Kind::Esp32C3, "ESP32-C3-DevKitM-1"),
+                        ] {
+                            if ui
+                                .selectable_label(b.kind == kind, label)
+                                .on_hover_text(format!(
+                                    "{} · {}",
+                                    kind.breakout().unwrap(),
+                                    tr(
+                                        "Новая плата расширения, заменит монтаж",
+                                        "New breakout, replaces the layout"
+                                    )
+                                ))
+                                .clicked()
+                                && b.kind != kind
+                            {
+                                b = Board::new(kind);
+                                changed = true;
+                                m.tool = Action::Place;
+                                m.preview = false;
+                                m.zoom = 1.;
+                                m.pan = Vec2::ZERO;
+                                ui.close();
+                            }
+                        }
+                        ui.separator();
+                        for kind in [
+                            Kind::Perf12,
+                            Kind::Perf24,
+                            Kind::Perf36,
+                            Kind::Strip16,
+                            Kind::Strip32,
+                        ] {
+                            let (w, strip) = kind.prototyping().unwrap();
+                            let name = if strip {
+                                tr("Полосы", "Stripboard")
+                            } else {
+                                tr("Отдельные площадки", "Perfboard")
+                            };
+                            if ui
+                                .selectable_label(b.kind == kind, format!("{name} · {w} × 18"))
+                                .on_hover_text(tr(
+                                    "Заменяет текущий монтаж",
+                                    "Replaces current layout",
+                                ))
+                                .clicked()
+                                && b.kind != kind
+                            {
+                                b = Board::new(kind);
+                                changed = true;
+                                m.tool = Action::Place;
+                                m.preview = false;
+                                m.zoom = 1.;
+                                m.pan = Vec2::ZERO;
+                                ui.close();
+                            }
+                        }
+                    },
+                );
             });
             if changed {
                 return;
@@ -513,7 +592,10 @@ impl Mount {
             let lower = [0, 12 * PITCH];
             let upper = [size[0], 7 * PITCH];
             let panel = [[0, upper[1]], upper, [size[0], lower[1]], lower];
-            let mask = if matches!(b.kind, Kind::ArduinoNano | Kind::ArduinoUno) {
+            let mask = if matches!(
+                b.kind,
+                Kind::ArduinoNano | Kind::ArduinoUno | Kind::ArduinoMega
+            ) {
                 rgb(21, 83, 128)
             } else {
                 rgb(19, 95, 76)
@@ -527,7 +609,9 @@ impl Mount {
             if !self.preview {
                 label(
                     grid(1, 9),
-                    if b.kind == Kind::RaspberryPi40 {
+                    if matches!(b.kind, Kind::Esp32 | Kind::Esp32S3 | Kind::Esp32C3) {
+                        "1"
+                    } else if b.kind.pi_header() {
                         "1 · 2"
                     } else {
                         "USB"
@@ -561,6 +645,24 @@ impl Mount {
             }
             for pt in b.holes() {
                 g.circle_filled(flat(pt), 46. * scale, ink);
+            }
+        } else if let Some((w, strip)) = b.kind.prototyping() {
+            let copper = rgb(179, 103, 50);
+            if strip {
+                for y in 1..=18 {
+                    line(
+                        flat([PITCH, y * PITCH]),
+                        flat([w * PITCH, y * PITCH]),
+                        160. * scale,
+                        copper,
+                    );
+                }
+            }
+            for pt in b.holes() {
+                if !strip {
+                    g.circle_filled(flat(pt), 86. * scale, copper);
+                }
+                g.circle_filled(flat(pt), 43. * scale, ink);
             }
         } else if !pcb {
             let grid = |x, y| flat([x * PITCH, y * PITCH]);
@@ -725,7 +827,7 @@ impl Mount {
                 g.circle_stroke(flat(other), 72. * scale, Stroke::new(1.7, rgb(0, 141, 118)));
             }
             if let Some(name) = b.kind.header(pt[0] / PITCH, pt[1] >= 14 * PITCH) {
-                let text = if b.kind == Kind::RaspberryPi40 {
+                let text = if b.kind.pi_header() {
                     format!(
                         "#{} · {}",
                         2 * (pt[0] / PITCH) - i32::from(pt[1] < 14 * PITCH),

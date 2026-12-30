@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-alpha.10 · ESP32, instruments and digital logic
+
+**Alpha 10** · 130 catalog entries, 18 virtual instruments and 18 mounting profiles. New additions include 22 event-driven logic devices and 13 analog presets.
+
+- Open **Laboratory → ESP32 · IO34 · 3.3 V** and run the physical DC check. Expect 2.2 V across R2 with an external 3.3 V supply.
+- Choose the true RMS voltmeter under **Laboratory → Instruments** for a generator example. Add the same instrument to your own project from **Tools**.
+- ESP32, Mega 2560 and Pi 26 are passive teaching adapters. Firmware execution and MCU input circuits are outside this model.
+
+Added total RMS, peak-to-peak, period, duty cycle, crest factor and dBV readouts with CSV summaries. The generator supports rising and falling ramps.
+
 ## 0.1.0-alpha.9 · First circuit, symbols and boards
 
 **Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.

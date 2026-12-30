@@ -1,5 +1,9 @@
 # Архитектура VoltSpace 0.1
 
+## Alpha 10
+
+Board::group defines passive connectivity for sockets and stripboard rows. Meter kinds are stored in the circuit. The signal module computes readings from captured voltage traces for the instrument window, inspector and CSV. Digital layout maps catalog terminals to ordered inputs and outputs, independently of their physical positions.
+
 ## Alpha 9
 
 The editor typesets known ratios in math.rs without evaluating input. icons.rs draws palette symbols and equation markers. The ui_capture example accepts --wiring=0 through --wiring=7 to replay the first exercise. Save the eight 1280×720 PNG captures under docs/ui/wiring-N.png. Run python packaging/tutorial.py PATH_TO_FFMPEG with libass and libx264 to rebuild the MP4.

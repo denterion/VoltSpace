@@ -4,6 +4,11 @@ use super::*;
 
 // Longer expressions take priority over their inner terms.
 const QUOTIENTS: &[(&str, &str, &str)] = &[
+    ("Thigh/T", "Thigh", "T"),
+    ("max(|U|)/Urms", "max(|U|)", "Urms"),
+    ("Urms/1V", "Urms", "1 V"),
+    ("U / Rin", "U", "Rin"),
+    ("U / Itest", "U", "Itest"),
     (
         "(E1/R1 + E2/R2)/(1/R1 + 1/R2 + 1/R3)",
         "E1/R1 + E2/R2",

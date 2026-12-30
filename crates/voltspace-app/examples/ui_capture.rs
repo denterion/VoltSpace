@@ -65,6 +65,12 @@ fn main() -> Result {
             editor.mounting_demo(pcb)?;
         }
     }
+    if std::env::args().any(|a| a == "--esp32") {
+        editor.esp32_demo()?;
+    }
+    if std::env::args().any(|a| a == "--rms") {
+        editor.rms_demo();
+    }
     if std::env::args().any(|a| a == "--mount3d") {
         editor.mounting_demo(true)?;
         editor.mount_preview();

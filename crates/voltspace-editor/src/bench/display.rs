@@ -101,7 +101,46 @@ fn raw_csv(m: Meter, data: &Trace, bins: Option<&[(f64, f64)]>) -> String {
     raw
 }
 
+pub(crate) fn sample_label(m: Meter, data: &Trace, en: bool) -> Option<String> {
+    if !m.kind.signal_meter() {
+        return None;
+    }
+    let y = data.get(0)?;
+    Some(match signal::signal_reading(m, y, data.dt) {
+        Some(v) if v != 0. && v.abs() < 1e-5 => format!("{v:.5e} {}", reading_unit(m.kind)),
+        Some(v) => format!("{v:.7} {}", reading_unit(m.kind)),
+        None => tr(en, "Нет корректного измерения", "No valid reading").into(),
+    })
+}
+fn reading_unit(kind: Kind) -> &'static str {
+    match kind {
+        TrueRms => "V RMS",
+        PeakToPeak => "Vpp",
+        Period => "s",
+        Duty => "%",
+        Crest => "CF",
+        Dbv => "dBV",
+        _ => "",
+    }
+}
 fn summary_csv(m: Meter, data: &Trace) -> String {
+    if m.kind.signal_meter() {
+        let value = data
+            .get(0)
+            .and_then(|y| signal::signal_reading(m, y, data.dt))
+            .map(|v| v.to_string())
+            .unwrap_or_default();
+        let threshold = if m.kind == Duty {
+            m.threshold.to_string()
+        } else {
+            String::new()
+        };
+        return format!(
+            "instrument,reading,unit,threshold_V\n{:?},{value},{},{threshold}\n",
+            m.kind,
+            reading_unit(m.kind)
+        );
+    }
     let mut summary = String::from(
         "channel,mean,rms,ac_rms,amplitude,frequency_Hz,period_s,phase_deg,continuity\n",
     );
@@ -197,6 +236,9 @@ impl Panel {
         } else if let Some(y) = data.get(0) {
             let (s, timing) = signal::measure(y, data.dt);
             let reading = match m.kind {
+                k if k.signal_meter() => {
+                    sample_label(m, data, en).unwrap_or_else(|| String::from("—"))
+                }
                 Counter if timing.is_some() && s.period.is_none() => {
                     tr(en, "Нестабильный период", "Unstable period").into()
                 }
@@ -224,7 +266,7 @@ impl Panel {
                 },
             };
             ui.label(RichText::new(reading).monospace().size(21.).strong());
-            if m.kind == Counter
+            if matches!(m.kind, Counter | Period)
                 && let Some(t) = timing
             {
                 if t.intervals == 1 {
@@ -532,6 +574,8 @@ fn csv_preserves_missing_readings_and_spectrum_units() {
         channels: vec![Some(vec![-1., 1., -1., 1., 1., 1., 1., -1., 1.])],
     };
     let summary = summary_csv(Meter::new(Counter), &irregular);
+    assert!(summary_csv(Meter::new(PeakToPeak), &irregular).contains("PeakToPeak,2,Vpp,"));
+    assert!(summary_csv(Meter::new(Period), &irregular).contains("Period,,s,"));
     assert!(summary.lines().nth(1).unwrap().ends_with(",,,,"));
 }
 

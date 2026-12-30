@@ -1,18 +1,22 @@
 ![VoltSpace — Open Source 2D/3D Circuit Simulator. See electricity. Understand physics.](assets/branding/banner.svg)
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.10/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-The release adds passive Uno R3 and Pi 40 breakouts, vector symbols and stacked fractions. The 95 catalog entries include 18 new presets using existing device models.
+**Alpha 10** · 130 catalog entries, 18 virtual instruments and 18 mounting profiles. New additions include 22 event-driven logic devices and 13 analog presets.
+
+- Open **Laboratory → ESP32 · IO34 · 3.3 V** and run the physical DC check. Expect 2.2 V across R2 with an external 3.3 V supply.
+- Choose the true RMS voltmeter under **Laboratory → Instruments** for a generator example. Add the same instrument to your own project from **Tools**.
+- ESP32, Mega 2560 and Pi 26 are passive teaching adapters. Firmware execution and MCU input circuits are outside this model.
 
 **Draw a schematic, wire it in 3D and measure the same circuit offline.**
 
 **[Download](#download)** · [Documentation](book/src/SUMMARY.md) · [Getting Started](#getting-started) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Русский](README.ru.md)
 
-[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.9)
+[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.10)
 [![Build status](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-151D29)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024-151D29)](Cargo.toml)
@@ -55,16 +59,16 @@ Some parts have geometry only. SPICE and KiCad exchange cover subsets. Check res
 
 ## Download
 
-**[VoltSpace Windows 0.1.0-alpha.9](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.9)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/SHA256SUMS) · [Installation and platform checks](RELEASE_NOTES.md)
+**[VoltSpace Windows 0.1.0-alpha.10](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.10)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.10/SHA256SUMS) · [Installation and platform checks](RELEASE_NOTES.md)
 
-- **Windows x64 · 0.1.0-alpha.9** · [Portable ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/VoltSpace-0.1.0-alpha.9-windows-x64-portable.zip) / [Setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.9/VoltSpace-0.1.0-alpha.9-windows-x64-setup.exe). Vulkan or DirectX 12. Unsigned. Extract to a writable folder and run `VoltSpace.exe`, or install into an empty directory.
+- **Windows x64 · 0.1.0-alpha.10** · [Portable ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.10/VoltSpace-0.1.0-alpha.10-windows-x64-portable.zip) / [Setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.10/VoltSpace-0.1.0-alpha.10-windows-x64-setup.exe). Vulkan or DirectX 12. Unsigned. Extract to a writable folder and run `VoltSpace.exe`, or install into an empty directory.
 - **Linux x86-64 · 0.1.0-alpha.1 (experimental)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/SHA256SUMS) · [tar.gz](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz) / [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage). glibc ≥ 2.35, X11/XWayland, libxkbcommon-x11, Vulkan. Run `./voltspace` after extraction. Physical GPUs and direct FUSE mounting remain untested on Linux.
 
 Compare the file digest with SHA256SUMS using PowerShell’s `Get-FileHash` or Linux’s `sha256sum`. Save copies of bundled examples outside the install folder before uninstalling. Offline help lives in `manual/index.html`.
 
 ## Getting Started
 
-**First measurement.** In Windows Alpha 9, use **Help → First experiment** to replay the tutorial. In the editor, choose EN and open the voltage divider. With 9 V across 1 kΩ and 2 kΩ, expect 6 V at OUT. Change R2 to 1 kΩ, apply and rerun DC. Did OUT fall to 4.5 V? Try the [eight examples](assets/examples/alpha) with the [experiment guide](book/src/labs.md).
+**First measurement.** In Windows Alpha 10, use **Help → First experiment** to replay the tutorial. In the editor, choose EN and open the voltage divider. With 9 V across 1 kΩ and 2 kΩ, expect 6 V at OUT. Change R2 to 1 kΩ, apply and rerun DC. Did OUT fall to 4.5 V? Try the [eight examples](assets/examples/alpha) with the [experiment guide](book/src/labs.md).
 
 **From source.** Install [Rust and system dependencies](CONTRIBUTING.md#setup) first.
 
@@ -93,7 +97,7 @@ flowchart TD
 
 ## Roadmap
 
-**Alpha 9 for Windows** finds recovery snapshots in the background. Choose **File → Recovery → Refresh list** to see the 64 most recent snapshots, newest first. Saved circuits open with simulation stopped. **Planned next** are clean Windows VM and scaling checks and a Linux package with the updated catalog. Longer term, the project aims to validate more device models and thermal profiles against measurements.
+**Alpha 10 for Windows** finds recovery snapshots in the background. Choose **File → Recovery → Refresh list** to see the 64 most recent snapshots, newest first. Saved circuits open with simulation stopped. **Planned next** are clean Windows VM and scaling checks and a Linux package with the updated catalog. Longer term, the project aims to validate more device models and thermal profiles against measurements.
 
 [Roadmap](ROADMAP.md) · [Known issues](KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
 

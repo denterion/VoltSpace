@@ -90,6 +90,10 @@ fn acquire(p: &Project, span: f64, hz: f64, ctl: &Control) -> VsResult<Capture> 
     })
 }
 impl Rack {
+    pub fn sample_label(&self, part: &Component, en: bool) -> Option<String> {
+        let trace = self.record.as_ref()?.as_ref().ok()?.traces.get(&part.id)?;
+        display::sample_label(part.meter()?, trace, en)
+    }
     pub fn open(&mut self, id: Object) {
         self.windows.entry(id).or_default();
     }
@@ -211,6 +215,9 @@ impl Editor {
             }
         }
         d.canvas.request_fit = true;
+    }
+    pub fn rms_demo(&mut self) {
+        self.meter_demo(TrueRms);
     }
     pub fn scope_demo(&mut self) {
         self.meter_demo(Scope4);
@@ -349,7 +356,9 @@ impl Document {
                     if let Some((pin, target)) = probes(ui, p, c, en) {
                         next = Some(rewire(p, &[(pin, target)]));
                     }
-                    if matches!(m.kind, Voltmeter | Dmm)
+                    if (matches!(m.kind, Voltmeter | Dmm)
+                        || m.kind.signal_meter()
+                        || m.kind == Counter)
                         && matches!(m.range, Range::Vdc | Range::Vac)
                         && c.all_nodes().count() == 2
                         && c.all_nodes().all(|pin| {
@@ -538,6 +547,8 @@ fn controls(ui: &mut Ui, m: &mut Meter, level: &mut f64, en: bool) {
                     (Wave::Sine, "sin"),
                     (Wave::Square, tr(en, "Меандр", "Square")),
                     (Wave::Triangle, tr(en, "Треуг.", "Triangle")),
+                    (Wave::RampUp, tr(en, "Пила ↑", "Ramp ↑")),
+                    (Wave::RampDown, tr(en, "Пила ↓", "Ramp ↓")),
                 ] {
                     ui.selectable_value(&mut m.wave, wave, label);
                 }
@@ -573,8 +584,8 @@ fn controls(ui: &mut Ui, m: &mut Meter, level: &mut f64, en: bool) {
             ui.label("≤");
             number(ui, &mut m.threshold, " Ω", 0., 1e9);
         }
-        if m.kind == Logic {
-            ui.label("HIGH ≥");
+        if matches!(m.kind, Logic | Duty) {
+            ui.label(if m.kind == Duty { "HIGH >" } else { "HIGH ≥" });
             number(ui, &mut m.threshold, " V", -1e6, 1e6);
         }
     });
@@ -595,7 +606,7 @@ fn reference(k: Kind) -> (Project, Object) {
     };
     let [hi, lo] = pins(&p, load);
     scene::connect(&mut p, [lo, g], vec![]);
-    let signal = matches!(k, Scope2 | Scope4 | Spectrum | Logic | Counter);
+    let signal = k.signal_meter() || matches!(k, Scope2 | Scope4 | Spectrum | Logic | Counter);
     let input = if signal {
         Some(scene::place_spec(
             &mut p,
@@ -731,7 +742,7 @@ mod tests {
     }
 
     #[test]
-    fn twelve_reference_circuits() {
+    fn all_instrument_reference_circuits() {
         for k in Kind::ALL {
             let (p, id) = reference(k);
             p.validate().unwrap();
@@ -761,6 +772,23 @@ mod tests {
                 }
                 Generator => close(s.rms, 2. / 1.05 / 2f64.sqrt()),
                 Counter => close(1. / s.period.unwrap(), 1000.),
+                TrueRms | PeakToPeak | Period | Duty | Crest | Dbv => {
+                    let peak = 2.0_f64 / (1. + 50. * (0.001 + 1e-6));
+                    let expected = match k {
+                        TrueRms => peak / 2f64.sqrt(),
+                        PeakToPeak => 2. * peak,
+                        Period => 0.001,
+                        Duty => 50.,
+                        Crest => 2f64.sqrt(),
+                        Dbv => 20. * (peak / 2f64.sqrt()).log10(),
+                        _ => unreachable!(),
+                    };
+                    assert!(display::sample_label(Meter::new(k), data, true).is_some());
+                    close(
+                        signal::signal_reading(Meter::new(k), y, data.dt).unwrap(),
+                        expected,
+                    );
+                }
                 Spectrum => {
                     let bins = &cap.spectra[&id];
                     assert_eq!(*bins, signal::spectrum(y, data.dt));
@@ -808,6 +836,11 @@ mod tests {
         m.wave = Wave::Square;
         assert_eq!(vi::waveform(m, 2., 0.00025), 2.);
         assert_eq!(vi::waveform(m, 2., 0.00075), -2.);
+        for (wave, sign) in [(Wave::RampUp, 1.), (Wave::RampDown, -1.)] {
+            m.wave = wave;
+            close(vi::waveform(m, 2., 0.00025), -sign);
+            close(vi::waveform(m, 2., 0.00075), sign);
+        }
     }
     #[test]
     fn dmm_modes_and_loading() {

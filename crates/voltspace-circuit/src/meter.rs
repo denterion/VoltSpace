@@ -14,6 +14,12 @@ pub enum Kind {
     Spectrum,
     Logic,
     Supply,
+    TrueRms,
+    PeakToPeak,
+    Period,
+    Duty,
+    Crest,
+    Dbv,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Range {
@@ -30,6 +36,8 @@ pub enum Wave {
     Sine,
     Square,
     Triangle,
+    RampUp,
+    RampDown,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -48,7 +56,7 @@ pub struct Meter {
     pub wave: Wave,
 }
 impl Kind {
-    pub const ALL: [Kind; 12] = [
+    pub const ALL: [Kind; 18] = [
         Self::Ammeter,
         Self::Voltmeter,
         Self::Ohmmeter,
@@ -61,7 +69,19 @@ impl Kind {
         Self::Spectrum,
         Self::Logic,
         Self::Supply,
+        Self::TrueRms,
+        Self::PeakToPeak,
+        Self::Period,
+        Self::Duty,
+        Self::Crest,
+        Self::Dbv,
     ];
+    pub fn signal_meter(self) -> bool {
+        matches!(
+            self,
+            Self::TrueRms | Self::PeakToPeak | Self::Period | Self::Duty | Self::Crest | Self::Dbv
+        )
+    }
     pub fn pins(self) -> &'static [&'static str] {
         use Kind::*;
         match self {
@@ -92,10 +112,11 @@ impl Meter {
             kind,
             range: kind.ranges()[0],
             ideal: false,
-            input: if matches!(
-                kind,
-                Kind::Scope2 | Kind::Scope4 | Kind::Counter | Kind::Spectrum | Kind::Logic
-            ) {
+            input: if kind.signal_meter()
+                || matches!(
+                    kind,
+                    Kind::Scope2 | Kind::Scope4 | Kind::Counter | Kind::Spectrum | Kind::Logic
+                ) {
                 1e6
             } else {
                 1e7
@@ -103,7 +124,11 @@ impl Meter {
             shunt: 0.1,
             output: if kind == Kind::Generator { 50. } else { 0.05 },
             test_a: 0.001,
-            threshold: if kind == Kind::Logic { 1.5 } else { 30. },
+            threshold: match kind {
+                Kind::Logic => 1.5,
+                Kind::Duty => 0.,
+                _ => 30.,
+            },
             frequency: 1000.,
             offset: 0.,
             phase: 0.,

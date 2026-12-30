@@ -1149,6 +1149,21 @@ fn thermal_lab_cooling_pause_reset_and_ideal_mode() {
 }
 
 #[test]
+fn esp32_physical_divider_matches_schematic() {
+    let mut e = editor();
+    e.esp32_demo().unwrap();
+    let p = e.doc().session.project();
+    let board = p.layout.board.as_ref().unwrap();
+    let check = board.inspect(p).unwrap();
+    assert!(check.issues.is_empty(), "{:?}", check.issues);
+    let (c, cfg) = board.assembled(p).unwrap();
+    for (c, cfg) in [(&c, cfg), (&p.circuit, p.simulation)] {
+        let result = voltspace_solver::solve(c, cfg).unwrap();
+        assert!((result.volts[&c.components[2].nodes()[0]] - 2.2).abs() < 1e-10);
+    }
+}
+
+#[test]
 fn mount_dividers_and_history() {
     for pcb in [false, true] {
         let mut e = editor();

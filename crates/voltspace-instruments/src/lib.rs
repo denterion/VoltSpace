@@ -30,6 +30,17 @@ pub fn spec(kind: Kind) -> Spec {
             "Function generator",
             "GEN",
         ),
+        TrueRms => (
+            "TRMS",
+            "Вольтметр RMS (AC + DC)",
+            "True RMS voltmeter (AC + DC)",
+            "RMS",
+        ),
+        PeakToPeak => ("VPP", "Измеритель размаха", "Peak-to-peak meter", "Vpp"),
+        Period => ("PER", "Измеритель периода", "Period meter", "T"),
+        Duty => ("DT", "Измеритель заполнения", "Duty cycle meter", "D%"),
+        Crest => ("CF", "Измеритель пик-фактора", "Crest factor meter", "CF"),
+        Dbv => ("DBV", "Измеритель уровня dBV", "Voltage level meter", "dBV"),
         Counter => ("FC", "Частотомер", "Counter", "Hz"),
         Spectrum => ("SA", "Анализатор спектра", "Spectrum analyzer", "FFT"),
         Logic => ("LA", "Логический анализатор", "Logic analyzer", "LA4"),
@@ -41,6 +52,12 @@ pub fn spec(kind: Kind) -> Spec {
         Generator => (2., "V", "U = offset + A f(t) − I Rout"),
         Ammeter | Wattmeter => (m.shunt, "Ω", "Ush = I Rsh"),
         Ohmmeter => (m.test_a, "A", "R = U / Itest"),
+        TrueRms => (m.input, "Ω", "Urms = √mean(U²)"),
+        PeakToPeak => (m.input, "Ω", "Upp = max(U) − min(U)"),
+        Period => (m.input, "Ω", "T = 1/f"),
+        Duty => (m.input, "Ω", "D = 100% · Thigh/T"),
+        Crest => (m.input, "Ω", "CF = max(|U|)/Urms"),
+        Dbv => (m.input, "Ω", "L = 20 log10(Urms/1V)"),
         _ => (m.input, "Ω", "Iin = U / Rin"),
     };
     Spec {
@@ -81,6 +98,8 @@ pub fn waveform(m: Meter, amplitude: f64, time: f64) -> f64 {
                         -1.
                     }
                 }
+                Wave::RampUp => 2. * x - 1.,
+                Wave::RampDown => 1. - 2. * x,
                 Wave::Triangle => 1. - 4. * (x - 0.5).abs(),
             }
 }

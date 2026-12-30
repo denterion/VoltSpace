@@ -37,6 +37,8 @@ fn teaching_parts_follow_their_dc_models() {
         ("load", 5., 0.05),
         ("r220", 2.2, 0.01),
         ("r680", 3.4, 0.005),
+        ("r2200", 2.2, 0.001),
+        ("r100k", 10., 0.0001),
         ("r4700", 4.7, 0.001),
         ("r10000", 3.3, 0.00033),
         ("ceramic", 5., 0.),
@@ -58,7 +60,7 @@ fn teaching_parts_follow_their_dc_models() {
 }
 #[test]
 fn complete_catalog_roundtrip_and_blocking() {
-    assert_eq!(builtins().len(), 95);
+    assert_eq!(builtins().len(), 130);
     // The full library exceeds the 256-node project budget. Keep the
     // original 65-part stress case and round-trip additional presets too.
     for batch in builtins().chunks(65) {
@@ -191,4 +193,42 @@ fn contact_modes_and_dc_short() {
     }
     p.circuit.components.last_mut().unwrap().parameter.value_si = 0.4;
     assert!(p.validate().is_err());
+}
+
+#[test]
+fn expanded_logic_catalog_drives_real_nets() {
+    use voltspace_solver::digital::{Settings, Stimulus, layout, simulate, truth_table};
+    for spec in &builtins()[95..117] {
+        let mut p = Project::blank(spec.en.clone());
+        scene::place_spec(&mut p, spec, [0.; 3]);
+        let c = &p.circuit.components[0];
+        let (_, input, output) = layout(&spec.id).unwrap();
+        let node = |key: &str| c.terminals[spec.pins.iter().position(|k| k == key).unwrap()].node;
+        let rows = truth_table(&spec.id).unwrap();
+        let mut cfg = Settings {
+            stop_ns: rows.len() as u64 * 40,
+            ..Default::default()
+        };
+        for (i, (x, _)) in rows.iter().enumerate() {
+            for (key, &value) in input.split_whitespace().zip(x) {
+                cfg.stimuli.push(Stimulus {
+                    ns: i as u64 * 40,
+                    node: node(key),
+                    value,
+                });
+            }
+        }
+        let trace = simulate(&p.circuit, p.simulation, &cfg).unwrap();
+        assert!(trace.conflicts.is_empty());
+        for (i, (_, y)) in rows.iter().enumerate() {
+            for (key, &value) in output.split_whitespace().zip(y) {
+                assert_eq!(
+                    trace.sample(node(key), i as u64 * 40 + 30).unwrap().value,
+                    value,
+                    "{} {key} {i}",
+                    spec.id
+                );
+            }
+        }
+    }
 }

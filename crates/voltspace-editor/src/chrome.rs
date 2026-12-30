@@ -401,6 +401,11 @@ impl Editor {
             ) {
                 self.doc_mut().mount.open = true;
             }
+            if item(ui, "ESP32 · IO34 · 3.3 V", "", true)
+                && let Err(e) = self.esp32_demo()
+            {
+                self.doc_mut().report(e);
+            }
             for (pcb, name) in [(false, "Breadboard · 400"), (true, "PCB · F.Cu / B.Cu")] {
                 if item(ui, name, "", true)
                     && let Err(e) = self.mounting_demo(pcb)

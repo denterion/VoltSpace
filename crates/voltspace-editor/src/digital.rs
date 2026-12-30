@@ -479,15 +479,22 @@ mod tests {
     }
     #[test]
     fn catalog_pin_contracts() {
-        let mut p = Project::blank("All logic".into());
+        let check = |p: &Project| {
+            let r = sim::simulate(&p.circuit, p.simulation, &sim::Settings::default()).unwrap();
+            assert!(r.conflicts.is_empty());
+        };
+        let mut p = Project::blank("Logic batch".into());
         for s in voltspace_components::builtins()
             .iter()
             .filter(|s| s.category == voltspace_components::Category::Digital)
         {
+            if p.circuit.nodes.len() + s.pins.len() > 256 {
+                check(&p);
+                p = Project::blank("Logic batch".into());
+            }
             place(&mut p, &s.id);
         }
-        let r = sim::simulate(&p.circuit, p.simulation, &sim::Settings::default()).unwrap();
-        assert!(r.conflicts.is_empty());
+        check(&p);
     }
     #[test]
     fn clock_counter_hex_propagation() {

@@ -14,6 +14,16 @@ pub enum Kind {
     RaspberryPiPico,
     ArduinoUno,
     RaspberryPi40,
+    Esp32,
+    Esp32S3,
+    Esp32C3,
+    ArduinoMega,
+    RaspberryPi26,
+    Perf12,
+    Perf24,
+    Perf36,
+    Strip16,
+    Strip32,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,6 +59,50 @@ pub struct Board {
     pub vias: Vec<Pad>,
 }
 // Logical breakout strips, USB to the left. No GPIO drivers or implicit sources.
+const ESP32: [&[&str]; 2] = [
+    &[
+        "3V3", "EN", "VP", "VN", "IO34", "IO35", "IO32", "IO33", "IO25", "IO26", "IO27", "IO14",
+        "IO12", "GND", "IO13", "D2", "D3", "CMD", "5V",
+    ],
+    &[
+        "GND", "IO23", "IO22", "TX", "RX", "IO21", "GND", "IO19", "IO18", "IO5", "IO17", "IO16",
+        "IO4", "IO0", "IO2", "IO15", "D1", "D0", "CLK",
+    ],
+];
+const ESP32S3: [&[&str]; 2] = [
+    &[
+        "3V3", "3V3", "RST", "IO4", "IO5", "IO6", "IO7", "IO15", "IO16", "IO17", "IO18", "IO8",
+        "IO3", "IO46", "IO9", "IO10", "IO11", "IO12", "IO13", "IO14", "5V", "GND",
+    ],
+    &[
+        "GND", "TX", "RX", "IO1", "IO2", "IO42", "IO41", "IO40", "IO39", "IO38", "IO37", "IO36",
+        "IO35", "IO0", "IO45", "IO48", "IO47", "IO21", "IO20", "IO19", "GND", "GND",
+    ],
+];
+const ESP32C3: [&[&str]; 2] = [
+    &[
+        "GND", "3V3", "3V3", "IO2", "IO3", "GND", "RST", "GND", "IO0", "IO1", "IO10", "GND", "5V",
+        "5V", "GND",
+    ],
+    &[
+        "GND", "TX", "RX", "GND", "IO9", "IO8", "GND", "IO7", "IO6", "IO5", "IO4", "GND", "IO18",
+        "IO19", "GND",
+    ],
+];
+const ARDUINOMEGA: [&[&str]; 2] = [
+    &[
+        "SCL", "SDA", "REF", "GND", "D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9",
+        "D10", "D11", "D12", "D13", "D14", "D15", "D16", "D17", "D18", "D19", "D20", "D21", "D22",
+        "D24", "D26", "D28", "D30", "D32", "D34", "D36", "D38", "D40", "D42", "D44", "D46", "D48",
+        "D50", "D52",
+    ],
+    &[
+        "IOREF", "RST", "3V3", "5V", "GND", "GND", "VIN", "A0", "A1", "A2", "A3", "A4", "A5", "A6",
+        "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "D23", "D25", "D27", "D29",
+        "D31", "D33", "D35", "D37", "D39", "D41", "D43", "D45", "D47", "D49", "D51", "D53", "5V",
+        "5V", "GND", "GND",
+    ],
+];
 const UNO: [&[&str]; 2] = [
     &[
         "SCL", "SDA", "REF", "GND", "D13", "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4",
@@ -89,8 +143,27 @@ const PICO: [&[&str]; 2] = [
     ],
 ];
 impl Kind {
+    pub fn prototyping(self) -> Option<(i32, bool)> {
+        match self {
+            Self::Perf12 => Some((12, false)),
+            Self::Perf24 => Some((24, false)),
+            Self::Perf36 => Some((36, false)),
+            Self::Strip16 => Some((16, true)),
+            Self::Strip32 => Some((32, true)),
+            _ => None,
+        }
+    }
+    pub fn pi_header(self) -> bool {
+        matches!(self, Self::RaspberryPi26 | Self::RaspberryPi40)
+    }
+
     pub fn breakout(self) -> Option<&'static str> {
         match self {
+            Self::Esp32 => Some("ESP32-DevKitC V4"),
+            Self::Esp32S3 => Some("ESP32-S3-DevKitC-1"),
+            Self::Esp32C3 => Some("ESP32-C3-DevKitM-1"),
+            Self::ArduinoMega => Some("Arduino Mega 2560 R3"),
+            Self::RaspberryPi26 => Some("Raspberry Pi P1 rev. 2"),
             Self::ArduinoNano => Some("Arduino Nano"),
             Self::RaspberryPiPico => Some("Raspberry Pi Pico"),
             Self::RaspberryPi40 => Some("Raspberry Pi GPIO 40 · BCM"),
@@ -101,8 +174,13 @@ impl Kind {
 
     pub fn header(self, column: i32, lower: bool) -> Option<&'static str> {
         let rows = match self {
+            Self::Esp32 => ESP32,
+            Self::Esp32S3 => ESP32S3,
+            Self::Esp32C3 => ESP32C3,
+            Self::ArduinoMega => ARDUINOMEGA,
             Self::ArduinoNano => NANO,
             Self::RaspberryPiPico => PICO,
+            Self::RaspberryPi26 if column <= 13 => PI40,
             Self::RaspberryPi40 => PI40,
             Self::ArduinoUno => UNO,
             _ => return None,
@@ -118,10 +196,16 @@ impl Kind {
             Self::Half => 30,
             Self::Full => 63,
             Self::Pcb => 0,
+            Self::Esp32 => 19,
+            Self::Esp32C3 => 15,
+            Self::Esp32S3 => 22,
+            Self::ArduinoMega => 43,
+            Self::RaspberryPi26 => 13,
             Self::ArduinoNano => 15,
             Self::RaspberryPiPico => 20,
             Self::RaspberryPi40 => 20,
             Self::ArduinoUno => 18,
+            other => other.prototyping().expect("board dimensions").0,
         }
     }
 }
@@ -153,6 +237,11 @@ impl Board {
         if !(1..=self.kind.columns()).contains(&x) {
             return None;
         }
+        if let Some((_, strip)) = self.kind.prototyping() {
+            return (1..=18)
+                .contains(&y)
+                .then_some([if strip { 1 } else { x }, y]);
+        }
         if self.kind.breakout().is_some() {
             let lower = match y {
                 1..=5 => false,
@@ -165,8 +254,11 @@ impl Board {
                 "SCL" | "A5" if self.kind == Kind::ArduinoUno => Some([0, 2]),
                 "SDA" | "A4" if self.kind == Kind::ArduinoUno => Some([0, 3]),
                 "IOREF" | "5V" if self.kind == Kind::ArduinoUno => Some([0, 4]),
-                "3V3" if self.kind == Kind::RaspberryPi40 => Some([0, 5]),
-                "5V" if self.kind == Kind::RaspberryPi40 => Some([0, 6]),
+                "SDA" | "D20" if self.kind == Kind::ArduinoMega => Some([0, 7]),
+                "SCL" | "D21" if self.kind == Kind::ArduinoMega => Some([0, 8]),
+                "IOREF" if self.kind == Kind::ArduinoMega => Some([0, 6]),
+                "3V3" => Some([0, 5]),
+                "5V" => Some([0, 6]),
                 _ => Some([x, if lower { 14 } else { 1 }]),
             };
         }
@@ -478,6 +570,57 @@ mod tests {
     use super::*;
     fn divider() -> Project {
         Project::decode(include_str!("../../../assets/examples/divider.volt.json")).unwrap()
+    }
+    #[test]
+    fn expanded_boards_roundtrip_and_grouping() {
+        use Kind::*;
+        let pt = |x, y| [x * PITCH, y * PITCH];
+        for (kind, count) in [
+            (Esp32, 38),
+            (Esp32S3, 44),
+            (Esp32C3, 30),
+            (ArduinoMega, 85),
+            (RaspberryPi26, 26),
+            (Perf12, 216),
+            (Perf24, 432),
+            (Perf36, 648),
+            (Strip16, 288),
+            (Strip32, 576),
+        ] {
+            let mut board = Board::new(kind);
+            assert_eq!(
+                board.holes().count(),
+                if kind.breakout().is_some() {
+                    count * 5
+                } else {
+                    count
+                },
+                "{kind:?}"
+            );
+            assert!(board.group(pt(kind.columns() + 1, 1)).is_none());
+            let mut p = divider();
+            let id = p.circuit.components[0].id;
+            board
+                .parts
+                .insert(id, vec![Pad::new(pt(1, 1)), Pad::new(pt(2, 1))]);
+            let joined = matches!(kind, Strip16 | Strip32 | Esp32S3);
+            assert_eq!(
+                !board.inspect(&p).unwrap().joins.is_empty(),
+                joined,
+                "{kind:?}"
+            );
+            p.set_board(board).unwrap();
+            assert_eq!(
+                Project::decode(&serde_json::to_string(&p).unwrap()).unwrap(),
+                p
+            );
+        }
+        let mega = Board::new(ArduinoMega);
+        assert_eq!(mega.group(pt(1, 1)), mega.group(pt(26, 1)));
+        assert_eq!(mega.group(pt(2, 1)), mega.group(pt(25, 1)));
+        assert_eq!(mega.group(pt(1, 14)), mega.group(pt(41, 14)));
+        assert_eq!(RaspberryPi26.header(14, true), None);
+        assert_eq!(Esp32C3.header(14, true), Some("IO19"));
     }
     #[test]
     fn breakout_aliases_and_missing_sockets() {

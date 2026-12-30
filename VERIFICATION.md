@@ -1,4 +1,23 @@
-# VoltSpace · проверка реализации 0.1.0-alpha.9
+# VoltSpace · проверка реализации 0.1.0-alpha.10
+
+## Alpha 10 · монтаж, измерения и цифровые схемы
+
+Windows x64 GNU. Пройдено 184 теста без пропусков, включая четыре проверки с ngspice. Прошли cargo fmt --all --check, Clippy со всеми целями и возможностями при запрете предупреждений, сборки dev и release. Cargo audit проверил 578 зависимостей, осталось предупреждение о прекращении поддержки paste 1.0.15.
+
+| Функция | Статус | Тест | Погрешность | Ограничения |
+|---|---|---|---|---|
+| Делитель ESP32 | VERIFIED | esp32_physical_divider_matches_schematic | менее 10⁻¹⁰ В | 2,2 В по схеме и контактным группам, внешний источник, без АЦП |
+| Десять новых плат | VERIFIED | expanded_boards_roundtrip_and_grouping | дискретно | Количество отверстий, связи, выбранные псевдонимы, запись и чтение. Геометрия учебная |
+| 18 приборов | VERIFIED | all_instrument_reference_circuits | допуск 10⁻⁸ + 2·10⁻⁶ от модуля эталона | Только проверяемые числа эталонных цепей |
+| Итоговые CSV и показания | IMPLEMENTED | csv_preserves_missing_readings_and_spectrum_units, signal_meters_handle_offset_threshold_and_missing_data | отдельные точные примеры | Нулевая RMS не даёт конечного dBV или пик-фактора |
+| 22 цифровых элемента | VERIFIED | wide_gates_and_arithmetic_exhaustive, expanded_logic_catalog_drives_real_nets, catalog_pin_contracts | дискретно | Двоичные таблицы подключены к событийной модели, отдельные комбинации X и Z. Каталог проверяется партиями в пределах 256 узлов |
+| 130 позиций | VERIFIED | complete_catalog_roundtrip_and_blocking | точное равенство | 2 группы по 65. Проверка сериализации не гарантирует точность физической модели |
+| Окна и сцены | IMPLEMENTED | ui_capture, both_languages_at_three_sizes | 75 PNG с проверкой размеров | Автоматическая проверка отрисовки и выборочный визуальный просмотр, без полного ручного обхода меню |
+| Windows x64 | VERIFIED | packaging/test-windows.ps1 | 94 085 375 байт | Установка без сети, ярлыки, запуск, выход, удаление с сохранением тестового проекта. Linux и macOS локально не проверялись |
+
+Сценарии ui_capture для 1280×720, 1920×1080 и 2560×1440 запускались в отдельных рабочих папках. Каждый флаг передаётся по одному.
+
+--esp32, --rms, --start, --schematic, --split, --led, --breadboard, --pcb, --scope, --rlc, --logic-split, --thermal, --em, --school, --library, --flow, --map, --power, --state, --xray, --branches, --relay, --iso, --mount3d, --logic.
 
 ## Alpha 9 · первая цепь, обозначения и монтаж
 

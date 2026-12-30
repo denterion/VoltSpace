@@ -6,6 +6,62 @@ pub struct Trace {
     pub channels: Vec<Option<Vec<f64>>>,
 }
 pub const N: usize = 1024;
+
+/// Time strictly above threshold over complete rising-to-rising cycles.
+/// Linear interpolation also handles a plateau exactly on the threshold.
+fn duty_percent(y: &[f64], level: f64) -> Option<f64> {
+    let mut rising = edges(y, level, true);
+    let first = rising.next()?;
+    let last = rising.last()?;
+    let mut high = 0.;
+    for (i, pair) in y.windows(2).enumerate() {
+        let (a, b) = (pair[0], pair[1]);
+        let (lo, hi) = match (a > level, b > level) {
+            (true, true) => (0., 1.),
+            (false, true) => (crossing_fraction(a, b, level), 1.),
+            (true, false) => (0., crossing_fraction(a, b, level)),
+            _ => continue,
+        };
+        let i = i as f64;
+        high += ((i + hi).min(last) - (i + lo).max(first)).max(0.);
+    }
+    Some(100. * high / (last - first))
+}
+
+/// A missing or undefined measurement never becomes a zero in the UI or CSV.
+pub fn signal_reading(m: Meter, y: &[f64], dt: f64) -> Option<f64> {
+    use Kind::*;
+    if y.len() < 2 || !dt.is_finite() || dt <= 0. || !y.iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    let s = stats(y, dt);
+    let value = match m.kind {
+        TrueRms => s.rms,
+        PeakToPeak => 2. * s.amplitude,
+        Period => s.period?,
+        Duty => duty_percent(y, m.threshold)?,
+        Crest => y.iter().map(|x| x.abs()).fold(0., f64::max) / s.rms,
+        Dbv => 20. * s.rms.log10(),
+        _ => return None,
+    };
+    value.is_finite().then_some(value)
+}
+#[test]
+fn signal_meters_handle_offset_threshold_and_missing_data() {
+    use Kind::*;
+    let read = |k, y: &[f64]| signal_reading(Meter::new(k), y, 0.001);
+    let y = [-1., 1., -1., -1., -1., 1., -1.];
+    assert_eq!(read(Duty, &y), Some(25.));
+    assert_eq!(read(Duty, &[0., 1., 0., 0., 1.]), Some(200. / 3.));
+    assert_eq!(read(TrueRms, &[1., 1.]), Some(1.));
+    assert_eq!(read(Dbv, &[1., 1.]), Some(0.));
+    assert_eq!(read(PeakToPeak, &[-3., 2.]), Some(5.));
+    for kind in [Period, Duty, Crest, Dbv] {
+        assert_eq!(read(kind, &[0.; 12]), None);
+    }
+    assert_eq!(read(TrueRms, &[0., f64::NAN]), None);
+}
+
 impl Trace {
     pub fn sample<'a>(
         part: &Component,
