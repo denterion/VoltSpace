@@ -395,6 +395,7 @@ impl Editor {
     }
     fn frame(&mut self, ctx: &Context, view: &mut View) {
         self.style(ctx);
+        self.poll_recoveries(ctx);
         let previous = self.tabs.len();
         if !self.reopening() {
             self.drop_project(ctx);

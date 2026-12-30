@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.7 · Recovery snapshots
+
+- Discover recovery snapshots on a background worker at startup and on request.
+- Show the 64 most recently modified snapshots, including age and read errors. Previously directory order could hide the newest files.
+- Keep the previous list when opening the working directory fails. Recheck the archive when opening a copy.
+
 ## 0.1.0-alpha.6 · Multi-file drag and drop
 
 - Open up to ten dropped project files as independent copies, including uppercase extensions. Previously only the first matching file opened.

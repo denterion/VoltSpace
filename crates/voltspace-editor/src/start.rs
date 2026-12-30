@@ -215,26 +215,7 @@ impl Editor {
                                 self.reopen_tabs(Path::new("."));
                             }
                         }
-                        if !self.files.recoveries.is_empty() {
-                            ui.menu_button(
-                                RichText::new(tr("Восстановление", "Recovery")).color(p.copper),
-                                |ui| {
-                                    for (id, name) in self.files.recoveries.clone() {
-                                        if ui.button(format!("{name} · {}", &id[..8])).clicked() {
-                                            self.filename = format!("restore-{}", &id[..8]);
-                                            self.load_pack(
-                                                Path::new(&format!(
-                                                    ".voltspace-recovery-{id}.voltspace"
-                                                )),
-                                                true,
-                                            );
-                                            ui.close();
-                                            break;
-                                        }
-                                    }
-                                },
-                            );
-                        }
+                        self.recovery_button(ui);
                         if self.files.recent.is_empty() {
                             ui.add_space(4.);
                             ui.colored_label(

@@ -1,4 +1,5 @@
 //! Desktop resources are data, never code. History is separate from live solver output.
+mod recovery;
 use super::*;
 use serde::{Deserialize, Serialize};
 use std::sync::{
@@ -544,7 +545,7 @@ pub(super) struct Files {
     previous: TabList,
     track_tabs: bool,
     pub recent: Vec<String>,
-    pub recoveries: Vec<(String, String)>,
+    recovery: recovery::Catalog,
     last: Instant,
 }
 impl Default for Files {
@@ -554,43 +555,14 @@ impl Default for Files {
             previous: TabList::default(),
             track_tabs: false,
             recent: vec![],
-            recoveries: vec![],
+            recovery: recovery::Catalog::default(),
             last: Instant::now(),
         }
     }
 }
-impl Files {
-    fn scan(&mut self) -> VsResult<()> {
-        self.recoveries.clear();
-        for e in fs::read_dir(".")? {
-            let e = e?;
-            let file = e.file_name();
-            let Some(name) = file.to_str() else { continue };
-            if let Some(id) = name
-                .strip_prefix(AUTO)
-                .and_then(|s| s.strip_suffix(".voltspace"))
-                && Object::parse_str(id).is_ok()
-                && e.file_type()?.is_file()
-            {
-                let title = Pack::load(&e.path())
-                    .map(|pack| pack.project.name)
-                    .unwrap_or_else(|_| "⚠".into());
-                self.recoveries.push((id.into(), title));
-                if self.recoveries.len() == 64 {
-                    break;
-                }
-            }
-        }
-        Ok(())
-    }
-}
 impl Editor {
     pub(super) fn init_files(&mut self) -> VsResult<()> {
-        self.files.scan()?;
-        if !self.files.recoveries.is_empty() {
-            self.doc_mut()
-                .note("Файл → Восстановление / File → Recovery");
-        }
+        self.scan_recoveries(Path::new("."));
         match TabList::read(Path::new(SESSION)) {
             Ok(list) => self.files.previous = list,
             Err(e) => self.doc_mut().report(e),
@@ -890,20 +862,7 @@ impl Editor {
                 }
             });
         }
-        if !self.files.recoveries.is_empty() {
-            ui.menu_button(tr[1], |ui| {
-                for (id, title) in self.files.recoveries.clone() {
-                    let path = format!("{AUTO}{id}.voltspace");
-
-                    if ui.button(format!("{title} · {}", &id[..8])).clicked() {
-                        self.filename = format!("restore-{}", &id[..8]);
-                        self.load_pack(Path::new(&path), true);
-                        ui.close();
-                        break;
-                    }
-                }
-            });
-        }
+        ui.menu_button(tr[1], |ui| self.recovery_menu(ui));
         if ui.button(tr[2]).clicked() {
             self.file_dialog(FileAction::Backup);
             ui.close()
