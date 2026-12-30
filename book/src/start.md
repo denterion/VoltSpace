@@ -19,6 +19,10 @@ Use File → Recovery in the original working directory. Save a recovered tab un
 
 See [eight experiments](labs.md) for time and frequency examples.
 
+## Open project copies
+
+Drop up to ten `.voltspace` files on the welcome screen or editor in Alpha 6. Uppercase extensions work too. Each file opens as a copy. Save the tabs you want to keep. A damaged archive is reported by filename. If the batch exceeds ten projects, split it into smaller groups. Opening an individual archive, backup or recovery snapshot uses the same cancellable background loader.
+
 ## Find a part
 
 Try `ceramic 100nF`, `shunt` or `Schottky` in the library. Toggle DC for parts with a supported operating-point model. Combine this with Favorites. Clear filters if nothing matches. Part ratings are teaching values. For the two threshold diodes the forward slope corresponds to 10 Ω above the knee and the reverse branch has a small leakage conductance.

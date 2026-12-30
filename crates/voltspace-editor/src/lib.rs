@@ -417,7 +417,9 @@ impl Editor {
                 d.tick(dt);
             }
         }
-        self.keys(ctx);
+        if !self.reopening() {
+            self.keys(ctx);
+        }
         let mut root = Ui::new(
             ctx.clone(),
             "desktop".into(),
@@ -425,6 +427,9 @@ impl Editor {
                 .layer_id(LayerId::background())
                 .max_rect(ctx.viewport_rect()),
         );
+        if self.reopening() {
+            root.disable();
+        }
         self.chrome(&mut root);
         // Inspector and viewport must consume the same accepted transient step.
         if self.split || self.settings.view_3d {
@@ -445,7 +450,11 @@ impl Editor {
         d.mounting(ctx, en);
         d.archive_window(ctx, palette, en);
         self.classroom(ctx);
-        self.modal(ctx);
+        if self.reopening() {
+            self.reopen_dialog(ctx);
+        } else {
+            self.modal(ctx);
+        }
     }
 }
 #[cfg(test)]

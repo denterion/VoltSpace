@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.6 · Multi-file drag and drop
+
+- Open up to ten dropped project files as independent copies, including uppercase extensions. Previously only the first matching file opened.
+- Read local archives, backups and recovery snapshots on the cancellable worker in the editor and on the welcome screen.
+- Update recent projects only after successfully opening a local file or saving a copy.
+
 ## 0.1.0-alpha.5 · Background tab loading
 
 - Reopen previous tabs on a background worker with a file counter, current filename and cancellation via Escape or the Cancel button.

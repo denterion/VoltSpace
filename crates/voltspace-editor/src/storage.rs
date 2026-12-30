@@ -525,7 +525,16 @@ struct LoadProgress {
     cancelled: AtomicBool,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum LoadSource {
+    Previous,
+    Local,
+    Copy,
+}
+
 struct Reopen {
+    source: LoadSource,
+    labels: Vec<String>,
     progress: Arc<LoadProgress>,
     worker: std::thread::JoinHandle<Vec<VsResult<Document>>>,
 }
@@ -625,28 +634,54 @@ impl Editor {
         if self.reopening() || self.previous_count() == 0 {
             return;
         }
-        let names = self.files.previous.names.clone();
-        let dir = dir.to_owned();
+        let requests = self
+            .files
+            .previous
+            .names
+            .iter()
+            .map(|name| (dir.join(format!("{name}.voltspace")), name.clone()))
+            .collect();
+        self.begin_load(requests, LoadSource::Previous);
+    }
+
+    fn begin_load(&mut self, requests: Vec<(PathBuf, String)>, source: LoadSource) {
+        if self.reopening() || requests.is_empty() {
+            return;
+        }
+        let labels = requests
+            .iter()
+            .map(|(path, name)| {
+                path.file_name()
+                    .map(|f| f.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| name.clone())
+            })
+            .collect();
         let t = self.t();
         let progress = Arc::new(LoadProgress::default());
         let status = progress.clone();
         let task = std::thread::Builder::new()
             .name("voltspace-reopen".into())
             .spawn(move || {
-                let _span = tracing::info_span!("reopen_tabs", count = names.len()).entered();
-                let mut results = Vec::with_capacity(names.len());
-                for name in names {
+                let _span = tracing::info_span!("open_archives", count = requests.len()).entered();
+                let mut results = Vec::with_capacity(requests.len());
+                for (path, name) in requests {
                     if status.cancelled.load(Ordering::Relaxed) {
                         break;
                     }
-                    let path = dir.join(format!("{name}.voltspace"));
-                    results.push(Self::read_pack(&path, name, false, t));
+                    results.push(Self::read_pack(&path, name, source == LoadSource::Copy, t));
                     status.done.store(results.len(), Ordering::Relaxed);
                 }
                 results
             });
         match task {
-            Ok(worker) => self.files.reopening = Some(Reopen { progress, worker }),
+            Ok(worker) => {
+                self.files.reopening = Some(Reopen {
+                    progress,
+                    worker,
+                    source,
+                    labels,
+                })
+            }
             Err(e) => self.doc_mut().report(e),
         }
     }
@@ -656,7 +691,7 @@ impl Editor {
             return;
         };
         let done = job.progress.done.load(Ordering::Relaxed);
-        let total = self.previous_count();
+        let total = job.labels.len();
         let en = self.settings.english;
         let cancel = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
         Modal::new("reopening".into()).show(ctx, |ui| {
@@ -667,8 +702,8 @@ impl Editor {
                 "Открытие проектов"
             });
             ui.add(ProgressBar::new(done as f32 / total as f32).text(format!("{done} / {total}")));
-            if let Some(name) = self.files.previous.names.get(done) {
-                ui.add(Label::new(format!("{name}.voltspace")).truncate());
+            if let Some(name) = job.labels.get(done) {
+                ui.add(Label::new(name.as_str()).truncate());
             }
             if job.progress.cancelled.load(Ordering::Relaxed) {
                 ui.label(if en {
@@ -706,21 +741,27 @@ impl Editor {
         let first = self.tabs.len();
         let mut selected = None;
         let mut errors = Vec::new();
-        for (name, result) in self.files.previous.names.iter().zip(results) {
+        for (label, result) in job.labels.into_iter().zip(results) {
             match result {
                 Ok(mut d) => {
-                    if Some(name) == self.files.previous.active.as_ref() {
+                    if job.source == LoadSource::Previous
+                        && Some(&d.file) == self.files.previous.active.as_ref()
+                    {
                         selected = Some(self.tabs.len());
                     }
                     d.library = self.doc().library.clone();
                     self.tabs.push(d);
                 }
-                Err(e) => errors.push(format!("{name}.voltspace · {e}")),
+                Err(e) => errors.push(format!("{label} · {e}")),
             }
         }
         if self.tabs.len() > first {
             self.active = selected.unwrap_or(first);
-            self.files.track_tabs = true;
+            match job.source {
+                LoadSource::Previous => self.files.track_tabs = true,
+                LoadSource::Local => self.remember(),
+                LoadSource::Copy => {}
+            }
         }
         if !errors.is_empty() {
             self.doc_mut().report(errors.join("\n"));
@@ -729,8 +770,8 @@ impl Editor {
     pub(super) fn remember(&mut self) {
         self.files.track_tabs = true;
 
-        let name = self.filename.clone();
-        self.files.recent.retain(|n| n != &name);
+        let name = self.doc().file.clone();
+        self.files.recent.retain(|n| !same_file(n, &name));
         self.files.recent.insert(0, name);
         self.files.recent.truncate(10);
         if let Err(e) = write_atomic(
@@ -744,23 +785,43 @@ impl Editor {
         if ctx.current_pass_index() != 0 || self.dialog.is_some() {
             return;
         }
-        let Some(path) = ctx.input(|i| {
+        let paths = ctx.input(|i| {
             i.raw
                 .dropped_files
                 .iter()
-                .map(|f| f.path().to_path_buf())
-                .find(|p| p.extension().is_some_and(|x| x == "voltspace"))
-        }) else {
+                .map(|f| f.path())
+                .filter(|path| {
+                    path.extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("voltspace"))
+                })
+                .take(TAB_LIMIT + 1)
+                .map(Path::to_owned)
+                .collect::<Vec<_>>()
+        });
+        if paths.len() > TAB_LIMIT {
+            let message = if self.settings.english {
+                "Drop up to 10 projects at a time."
+            } else {
+                "Перетащите не более 10 проектов за раз."
+            };
+            self.doc_mut().report(message);
             return;
-        };
-        self.filename = path
-            .file_stem()
-            .and_then(|n| n.to_str())
-            .filter(|n| valid_name(n))
-            .unwrap_or("imported")
-            .to_string();
-        // Treat an external file as a copy. Never write back to the source directory.
-        self.load_pack(&path, true)
+        }
+        // External files never become local save targets until explicitly saved.
+        let requests = paths
+            .into_iter()
+            .enumerate()
+            .map(|(i, path)| {
+                let name = path
+                    .file_stem()
+                    .and_then(|n| n.to_str())
+                    .filter(|n| valid_name(n))
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| format!("imported-{}", i + 1));
+                (path, name)
+            })
+            .collect();
+        self.begin_load(requests, LoadSource::Copy);
     }
     pub(super) fn autosave(&mut self) {
         if self.files.last.elapsed() < Duration::from_secs(60) {
@@ -784,17 +845,12 @@ impl Editor {
         Ok(d)
     }
     pub(super) fn load_pack(&mut self, path: &Path, restore: bool) {
-        match Self::read_pack(path, self.filename.clone(), restore, self.t()) {
-            Ok(mut d) => {
-                d.library = self.doc().library.clone();
-                self.tabs.push(d);
-                self.active = self.tabs.len() - 1;
-                if !restore {
-                    self.remember()
-                }
-            }
-            Err(e) => self.doc_mut().report(e),
-        }
+        let source = if restore {
+            LoadSource::Copy
+        } else {
+            LoadSource::Local
+        };
+        self.begin_load(vec![(path.to_owned(), self.filename.clone())], source);
     }
     pub(super) fn storage_menu(&mut self, ui: &mut Ui) {
         let tr = if self.settings.english {
@@ -880,6 +936,105 @@ mod tests {
     fn temporary() -> PathBuf {
         std::env::temp_dir().join(format!("vs-test-{}.voltspace", Object::new_v4()))
     }
+    #[derive(Debug)]
+    struct DropPath(PathBuf);
+
+    impl DroppedFile for DropPath {
+        fn path(&self) -> &Path {
+            &self.0
+        }
+        fn bytes(&self) -> Result<Vec<u8>, String> {
+            panic!("use the bounded archive reader")
+        }
+    }
+
+    fn drop_files(e: &mut Editor, paths: Vec<PathBuf>) {
+        let input = RawInput {
+            dropped_files: paths
+                .into_iter()
+                .map(|p| Arc::new(DropPath(p)) as DroppedFileHandle)
+                .collect(),
+            ..Default::default()
+        };
+        let mut frame = Context::default().run_ui(input, |ui| e.drop_project(ui.ctx()));
+        frame.textures_delta.clear();
+    }
+
+    #[test]
+    fn drop_multiple_projects_as_independent_copies() {
+        let mut e = editor();
+        let a = temporary();
+        let b = temporary().with_extension("VOLTSPACE");
+        let bytes = e.doc().bundle().unwrap().encode().unwrap();
+        fs::write(&a, &bytes).unwrap();
+        fs::write(&b, &bytes).unwrap();
+        drop_files(
+            &mut e,
+            vec![temporary().with_extension("txt"), a.clone(), b.clone()],
+        );
+        let before = e.tabs.len();
+        await_batch(&mut e);
+        for p in [&a, &b] {
+            assert_eq!(fs::read(p).unwrap(), bytes);
+            fs::remove_file(p).unwrap();
+        }
+        assert_eq!(e.tabs.len(), 3);
+        assert_eq!(before, 1);
+        assert_eq!(e.tabs[1].file, a.file_stem().unwrap().to_str().unwrap());
+        assert_eq!(e.tabs[2].file, b.file_stem().unwrap().to_str().unwrap());
+        assert!(
+            e.tabs[1..]
+                .iter()
+                .all(|d| d.dirty() && !d.storage.local && d.mode == Mode::Stop)
+        );
+        assert!(e.files.recent.is_empty() && !e.files.track_tabs);
+    }
+
+    #[test]
+    fn oversized_drop_is_rejected_before_io() {
+        let mut e = editor();
+        drop_files(&mut e, (0..=TAB_LIMIT).map(|_| temporary()).collect());
+        assert!(!e.reopening() && e.doc().error.as_ref().unwrap().contains("10"));
+        assert_eq!(e.tabs.len(), 1);
+    }
+
+    #[test]
+    fn backup_opens_in_editor_without_replacing_dirty_tab() {
+        let mut e = editor();
+        e.doc_mut().heat.model.ambient = 37.;
+        let path = temporary().with_extension("voltspace.bak");
+        e.doc().bundle().unwrap().save(&path).unwrap();
+        e.filename = "backup-test".into();
+        e.load_pack(&path, true);
+        assert!(e.reopening());
+        let ctx = Context::default();
+        let mut view = View::default();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while e.reopening() {
+            let mut out = ctx.run_ui(RawInput::default(), |ui| e.frame(ui.ctx(), &mut view));
+            out.textures_delta.clear();
+            assert!(Instant::now() < deadline);
+        }
+        fs::remove_file(path).unwrap();
+        assert_eq!(e.active, 1);
+        assert!(e.tabs[0].dirty() && e.doc().dirty());
+        assert_eq!(e.doc().file, "backup-test");
+        assert!(e.files.recent.is_empty() && !e.files.track_tabs);
+    }
+
+    #[test]
+    fn failed_local_load_does_not_change_history() {
+        let mut e = editor();
+        let file = e.doc().file.clone();
+        e.filename = "absent".into();
+        e.load_pack(&temporary(), false);
+        assert!(e.reopening());
+        await_batch(&mut e);
+        assert_eq!(e.doc().file, file);
+        assert!(e.doc().error.is_some());
+        assert!(e.files.recent.is_empty() && !e.files.track_tabs);
+    }
+
     fn await_batch(e: &mut Editor) {
         let start = Instant::now();
         while e.reopening() {
