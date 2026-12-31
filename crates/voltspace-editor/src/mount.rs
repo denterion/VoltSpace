@@ -82,6 +82,7 @@ impl Mount {
 }
 #[derive(Default)]
 struct SocketMeter {
+    move_lead: Option<usize>,
     points: Vec<Point>,
     ideal: bool,
     reading: Option<VsResult<f64>>,
@@ -90,9 +91,17 @@ struct SocketMeter {
 impl SocketMeter {
     fn clear(&mut self) {
         self.points.clear();
+        self.move_lead = None;
         self.reading = None;
     }
     fn touch(&mut self, pt: Point) {
+        self.reading = None;
+        if let Some(i) = self.move_lead
+            && let Some(lead) = self.points.get_mut(i)
+        {
+            *lead = pt;
+            return;
+        }
         if self.points.len() == 2 {
             self.clear();
         }
@@ -129,6 +138,12 @@ impl SocketMeter {
             }
         });
         if let &[red, black] = self.points.as_slice() {
+            ui.horizontal(|ui| {
+                ui.label(tr("Перенос", "Move"));
+                ui.selectable_value(&mut self.move_lead, None, tr("Пара", "Pair"));
+                ui.selectable_value(&mut self.move_lead, Some(0), "+");
+                ui.selectable_value(&mut self.move_lead, Some(1), "COM");
+            });
             if self.reading.is_none() {
                 self.reading = Some(self.measure(b, p, report, [red, black]));
             }
@@ -668,8 +683,7 @@ impl Document {
                         ui.separator();
                         let run=ui.horizontal(|ui|{
                             let run=ui.button(tr("DC по монтажу","Assembly DC")).clicked();
-                            if !pcb && ui.selectable_label(m.tool==Action::Probe && !m.preview,tr("Щупы · V DC","Probes · V DC")).clicked() {
-                                m.preview=false;
+                            if !pcb && ui.selectable_label(m.tool==Action::Probe,tr("Щупы · V DC","Probes · V DC")).clicked() {
                                 m.pending=None;
                                 m.tool=Action::Probe;
                             }
@@ -750,7 +764,9 @@ impl Document {
                 });
                 ui.separator();
                 ui.vertical(|ui|{
- let tip=if m.preview{
+ let tip=if m.preview && m.tool==Action::Probe {
+ tr("Щелчок — поставить щуп · перетаскивание — вращение · ПКМ — сброс","Click a socket to probe · drag to orbit · right click to clear")
+ }else if m.preview{
  tr("3D · ЛКМ — вращение, колесо — масштаб","3D · drag to orbit, wheel to zoom")
  }else if m.tool==Action::Probe {
  tr("ЛКМ — сначала +, затем COM · ПКМ — сброс · Измерение по монтажу","Click + then COM · right click to clear · measures the physical board")
@@ -1228,7 +1244,7 @@ impl Mount {
                 label(tag, name.to_string(), Color32::WHITE);
             }
         }
-        if self.preview {
+        if self.preview && (self.tool != Action::Probe || pcb) {
             return false;
         }
         let tr = |ru, english| if en { english } else { ru };
@@ -1256,7 +1272,10 @@ impl Mount {
         let Some(pos) = r.hover_pos() else {
             return false;
         };
-        let delta = (pos - center) / scale + vec2(w, h) * 0.5;
+        // Invert the same board-plane transform used by flat(), in reverse order.
+        let offset = (pos - center) / scale;
+        let y = offset.y / tilt;
+        let delta = vec2(offset.x * cos + y * sin, y * cos - offset.x * sin) + vec2(w, h) * 0.5;
         if self.tool == Action::Cut {
             if let Some(gap @ [row, left]) =
                 b.strip_gap([delta.x.round() as i32, delta.y.round() as i32])
@@ -1282,6 +1301,14 @@ impl Mount {
         let step = if pcb { 50. } else { PITCH as f32 };
         let snap = |v: f32| ((v / step).round() * step) as i32;
         let mut pt = [snap(delta.x), snap(delta.y)];
+        if self.tool == Action::Probe {
+            // Leave a dead zone between projected sockets. Never guess on a boundary.
+            let socket = vec2(pt[0] as f32, pt[1] as f32);
+            if b.group(pt).is_none() || (self.preview && (delta - socket).length() > step * 0.46) {
+                return false;
+            }
+            ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
+        }
         let hint = report.and_then(|report| report.route_hint(self.pending, pt));
         if !pcb
             && let Some(report) = report
@@ -1562,4 +1589,80 @@ fn probe_tags_stay_separate_at_edges_and_in_reverse_order() {
             assert!((a.x - b.x).abs() >= 37. || (a.y - b.y).abs() >= 20.);
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn rotated_board_probe_clicks() {
+    let mut e = Editor::with_config(Settings::default(), LayoutConfig::default()).unwrap();
+    e.sensor_demo(false).unwrap();
+    let p = e.doc().session.project();
+    let mut board = *p.layout.board.clone().unwrap();
+    let ctx = Context::default();
+    let screen = Rect::from_min_size(Pos2::ZERO, vec2(880., 640.));
+    let pan = vec2(43., -27.);
+    let zoom = 1.4;
+    let mut mount = Mount {
+        tool: Action::Probe,
+        preview: true,
+        angle: std::f32::consts::FRAC_PI_2,
+        zoom,
+        pan,
+        ..Default::default()
+    };
+    let [w, h] = board.size.map(|n| n as f32);
+    let scale = zoom * (828. / h).min(570. / (w * 0.62));
+    let target = |x: i32, y: i32| {
+        screen.center()
+            + pan
+            + vec2(
+                h / 2. - (y * PITCH) as f32,
+                ((x * PITCH) as f32 - w / 2.) * 0.62,
+            ) * scale
+    };
+    let mut click = |mount: &mut Mount, pos: Pos2| {
+        for pressed in [None, Some(true), Some(false)] {
+            let mut input = RawInput {
+                screen_rect: Some(screen),
+                ..Default::default()
+            };
+            input.events.push(bevy_egui::egui::Event::PointerMoved(pos));
+            if let Some(pressed) = pressed {
+                input.events.push(bevy_egui::egui::Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Modifiers::NONE,
+                });
+            }
+            let mut frame = ctx.run_ui(input, |ui| {
+                assert!(!mount.canvas(ui, p, &mut board, None, false));
+            });
+            frame.textures_delta.clear();
+        }
+    };
+    click(&mut mount, target(14, 8));
+    click(&mut mount, target(20, 8));
+    let points = mount.probes().expect("two projected sockets").points;
+    assert_eq!(points, [[14 * PITCH, 8 * PITCH], [20 * PITCH, 8 * PITCH]]);
+    click(&mut mount, target(14, 10));
+    assert_eq!(mount.probes().unwrap().points, points);
+    click(&mut mount, target(14, 8).lerp(target(15, 8), 0.5));
+    assert_eq!(mount.probes().unwrap().points, points);
+    mount.meter.reading = Some(Ok(2.5));
+    mount.meter.move_lead = Some(1);
+    click(&mut mount, target(14, 5));
+    assert_eq!(
+        mount.probes().unwrap().points,
+        [points[0], [14 * PITCH, 5 * PITCH]]
+    );
+    assert!(mount.meter.reading.is_none());
+    mount.meter.move_lead = Some(0);
+    click(&mut mount, target(20, 8));
+    assert_eq!(
+        mount.probes().unwrap().points,
+        [points[1], [14 * PITCH, 5 * PITCH]]
+    );
+    mount.meter.clear();
+    assert!(mount.meter.move_lead.is_none());
 }

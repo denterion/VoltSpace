@@ -2,19 +2,19 @@
 
 <video controls preload="metadata" width="100%" src="voltspace-intro.mp4"></video>
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.16/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.17/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-**Alpha 16** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
+**Alpha 17** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
 
 [Watch the trailer · Russian titles · 32 s](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.16/VoltSpace-Alpha16-Trailer-RU.mp4)
 
-- In Physical assembly, place both DC probes on the flat board and switch to 3D with the probe tool active. The reading stays visible as you rotate the board.
-- Probe labels now separate even when both leads touch the same socket.
-- Recognize resistors by their value bands and distinguish NTC thermistors from photoresistors by their body and sensing pattern.
+- Select **Probes · V DC** in Physical assembly. In 3D, click two sockets for + and COM. Drag to rotate and use the wheel to zoom.
+- Under **Move**, select **+** or **COM** to move just that lead. **Pair** starts a new pair on the next click. Right-click to reset.
+- Clicks in the board gap or halfway between sockets in 3D leave the measurement unchanged.
 
 Run the application from a writable folder with a graphics driver supporting Vulkan or DirectX 12. On Windows open VoltSpace.exe. On Linux start ./voltspace under X11 or XWayland. Select EN or RU at the top. Lesson text is in Russian.
 

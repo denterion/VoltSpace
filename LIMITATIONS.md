@@ -1,8 +1,8 @@
 # Границы применимости VoltSpace
 
-## Alpha 16
+## Alpha 17
 
-Board preview projects contact markers onto the display. Probe placement still uses the flat board. Sensor illustrations are schematic.
+DC probes target the socket plane in either view. Component bodies do not occlude hit testing. PCB probing is unsupported.
 
 ## Alpha 15
 
@@ -10,7 +10,7 @@ Board preview projects contact markers onto the display. Probe placement still u
 
 ## Alpha 14
 
-Щупы монтажа работают в плоском режиме плат с гнёздами только для постоянного напряжения. Щупы не сохраняются. Результат с нагрузкой 10 МОм относится только к окну щупов. Датчики используют учебные статические характеристики без самонагрева, запаздывания и производственных допусков.
+Щупы монтажа работают на платах с гнёздами только для постоянного напряжения. Результат с нагрузкой 10 МОм относится только к окну щупов. Датчики используют учебные статические характеристики без самонагрева, запаздывания и производственных допусков.
 
 ## Alpha 13
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.17
+
+- Place voltage probes on rotated socket boards without leaving 3D. Reject gaps and ambiguous clicks between holes.
+- Move + or COM independently in either view and invalidate the cached DC reading.
+
 ## 0.1.0-alpha.16
 
 - Keep DC probe markers and readings visible during mounting preview rotation. Separate overlapping probe labels.
