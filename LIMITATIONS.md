@@ -1,5 +1,9 @@
 # Границы применимости VoltSpace
 
+## Alpha 16
+
+Board preview projects contact markers onto the display. Probe placement still uses the flat board. Sensor illustrations are schematic.
+
 ## Alpha 15
 
 В .voltspace сохраняется одна завершённая пара щупов. Один щуп и промежуточный выбор новой точки не сохраняются. Редактирование монтажа и отмена могут сбросить щупы.

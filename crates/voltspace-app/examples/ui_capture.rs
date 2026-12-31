@@ -103,6 +103,9 @@ fn main() -> Result {
     {
         editor.wiring_lesson(step);
     }
+    if std::env::args().any(|a| a == "--preview") {
+        editor.mount_preview();
+    }
     let mut app = voltspace_app::desktop_with_editor(
         Window {
             title: "VoltSpace UI check".into(),
@@ -111,9 +114,13 @@ fn main() -> Result {
         },
         editor,
     )?;
-    app.init_resource::<Capture>()
-        .add_systems(Update, capture)
-        .run();
+    app.init_resource::<Capture>();
+    if std::env::args().any(|a| a == "--orbit") {
+        app.add_systems(PreUpdate, record_orbit);
+    } else {
+        app.add_systems(Update, capture);
+    }
+    app.run();
     Ok(())
 }
 fn capture(
@@ -315,4 +322,37 @@ fn save(event: On<ScreenshotCaptured>, mut state: ResMut<Capture>) {
         state.index += 1;
     }
     state.frames = 0;
+}
+
+// Offline camera pass for the trailer. The editor and solver remain unchanged.
+fn record_orbit(
+    mut commands: Commands,
+    mut state: ResMut<Capture>,
+    mut view: ResMut<voltspace_render::View>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    const FRAMES: u32 = 120;
+    state.frames += 1;
+    let frame = state.frames.saturating_sub(80);
+    view.yaw = -0.65 + frame as f32 * 1.35 / (FRAMES - 1) as f32;
+    if state.frames >= 80 && frame < FRAMES {
+        commands.spawn(Screenshot::primary_window()).observe(
+            move |event: On<ScreenshotCaptured>, mut done: ResMut<Capture>| {
+                let rgb = event.image.clone().try_into_dynamic().unwrap().into_rgb8();
+                let file = std::fs::File::create(format!("orbit-{frame:03}.png")).unwrap();
+                let mut png = png::Encoder::new(file, rgb.width(), rgb.height());
+                png.set_color(png::ColorType::Rgb);
+                png.set_compression(png::Compression::Fast);
+                png.write_header()
+                    .unwrap()
+                    .write_image_data(rgb.as_raw())
+                    .unwrap();
+                done.index += 1;
+            },
+        );
+    }
+    if state.index == FRAMES as usize {
+        exit.write(AppExit::Success);
+    }
+    assert!(state.frames < 600, "Orbit capture timeout");
 }

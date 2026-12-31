@@ -134,7 +134,18 @@ impl SocketMeter {
             }
             match self.reading.as_ref().unwrap() {
                 Ok(value) => {
-                    ui.strong(RichText::new(format!("{value:+.6} V")).monospace());
+                    let color = if ui.visuals().dark_mode {
+                        Color32::from_rgb(90, 227, 192)
+                    } else {
+                        Color32::from_rgb(0, 94, 83)
+                    };
+                    ui.label(
+                        RichText::new(format!("{value:+.6} V"))
+                            .monospace()
+                            .size(19.)
+                            .strong()
+                            .color(color),
+                    );
                 }
                 Err(Error::Invalid("unconnected socket")) => {
                     ui.label(tr("Нет контакта с цепью", "No circuit contact"));
@@ -664,7 +675,7 @@ impl Document {
                             }
                             run
                         }).inner;
-                        if m.tool==Action::Probe && !m.preview && let Some(Ok(report))=&m.check {
+                        if m.tool==Action::Probe && let Some(Ok(report))=&m.check {
                             m.meter.panel(ui,en,&b,p,report);
                         }
                         if run {
@@ -785,6 +796,32 @@ impl Document {
         }
     }
 }
+fn probe_tag(rect: Rect, at: Pos2, index: usize, first: Option<Pos2>) -> Pos2 {
+    let edge = rect.shrink2(vec2(19., 11.));
+    let mut tag = edge.clamp(
+        at + vec2(
+            if index == 0 { -20. } else { 20. },
+            if at.y > edge.bottom() - 28. {
+                -25.
+            } else {
+                25.
+            },
+        ),
+    );
+    if index == 1
+        && let Some(p) = first
+    {
+        let other = probe_tag(rect, p, 0, None);
+        if (tag.x - other.x).abs() < 37. && (tag.y - other.y).abs() < 20. {
+            tag.y = if other.y > edge.center().y {
+                other.y - 47.
+            } else {
+                other.y + 47.
+            };
+        }
+    }
+    tag
+}
 fn issue_text(issue: &str, en: bool) -> String {
     if !en {
         for (code, ru) in [
@@ -835,7 +872,7 @@ impl Mount {
             }
             self.pending = None
         }
-        if self.preview && r.dragged() {
+        if self.preview && r.dragged_by(PointerButton::Primary) {
             self.angle += r.drag_delta().x * 0.01
         }
         if r.hovered() {
@@ -1097,17 +1134,58 @@ impl Mount {
                 line(flat(end), v, 35. * scale, pale);
                 line(u, v, 35. * scale, if pcb { pale } else { rgb(82, 91, 104) });
                 let width = (200. * scale).clamp(9., 42.);
-                line(u.lerp(v, 0.22), u.lerp(v, 0.78), width + 2., ink);
-                line(
-                    u.lerp(v, 0.23),
-                    u.lerp(v, 0.77),
-                    width,
-                    if d.definition == Resistor {
-                        rgb(217, 171, 105)
+                let mid = u.lerp(v, 0.5);
+                let sensor = d
+                    .spec
+                    .as_deref()
+                    .and_then(voltspace_components::sensor::Sensor::from_spec);
+                if let Some(sensor) = sensor {
+                    let r = width * 0.84;
+                    g.circle_filled(mid, r + 1.5, ink);
+                    if sensor.curve == voltspace_components::sensor::Curve::Ntc {
+                        g.circle_filled(mid, r, rgb(26, 98, 154));
+                        g.circle_stroke(mid, r * 0.78, Stroke::new(1., rgb(75, 155, 204)));
+                        line(
+                            mid + vec2(-0.4, -0.28) * r,
+                            mid + vec2(0.4, 0.28) * r,
+                            1.8,
+                            Color32::WHITE,
+                        );
                     } else {
-                        rgb(55, 72, 88)
-                    },
-                );
+                        g.circle_filled(mid, r, rgb(245, 212, 162));
+                        let mut last = mid - vec2(0.48, 0.55) * r;
+                        for i in 0..4 {
+                            let x = if i % 2 == 0 { 0.48 } else { -0.48 };
+                            let next = mid + vec2(x, -0.55 + 0.36 * i as f32) * r;
+                            line(last, next, (r * 0.14).max(1.), rgb(137, 53, 27));
+                            last = next;
+                        }
+                    }
+                } else {
+                    line(u.lerp(v, 0.22), u.lerp(v, 0.78), width + 2., ink);
+                    let resistor = d.definition == Resistor;
+                    line(
+                        u.lerp(v, 0.23),
+                        u.lerp(v, 0.77),
+                        width,
+                        if resistor {
+                            rgb(224, 188, 135)
+                        } else {
+                            rgb(55, 72, 88)
+                        },
+                    );
+                    if resistor
+                        && u.distance(v) > width * 2.2
+                        && let Some(bands) = voltspace_components::bands(d.parameter.value_si)
+                    {
+                        let cross = (v - u).normalized().rot90() * width * 0.47;
+                        for (f, index) in [0.29, 0.41, 0.53, 0.71].into_iter().zip(bands) {
+                            let at = u.lerp(v, f);
+                            let [red, green, blue] = voltspace_components::BAND_RGB[index];
+                            line(at - cross, at + cross, width * 0.24, rgb(red, green, blue));
+                        }
+                    }
+                }
             } else {
                 for pad in pads {
                     line(flat(pad.at), project(pad.at, z), 35. * scale, pale)
@@ -1134,6 +1212,22 @@ impl Mount {
             );
             label(at, d.name.clone(), c);
         }
+        if self.tool == Action::Probe {
+            for (i, &pt) in self.meter.points.iter().enumerate() {
+                let (color, name) = if i == 0 {
+                    (rgb(193, 34, 41), "+")
+                } else {
+                    (rgb(31, 43, 61), "COM")
+                };
+                let at = flat(pt);
+                let tag = probe_tag(rect, at, i, self.meter.points.first().map(|&p| flat(p)));
+                line(at, tag, 3., color);
+                g.circle_filled(at, 5., color);
+                g.circle_stroke(at, 6., Stroke::new(1.5, Color32::WHITE));
+                g.rect_filled(Rect::from_center_size(tag, vec2(34., 17.)), 2., color);
+                label(tag, name.to_string(), Color32::WHITE);
+            }
+        }
         if self.preview {
             return false;
         }
@@ -1158,22 +1252,6 @@ impl Mount {
             }
             g.circle_filled(flat(a), ring + 1., ink);
             g.circle_filled(flat(a), ring, gold);
-        }
-        if self.tool == Action::Probe {
-            for (i, &pt) in self.meter.points.iter().enumerate() {
-                let (color, name) = if i == 0 {
-                    (rgb(193, 34, 41), "+")
-                } else {
-                    (rgb(31, 43, 61), "COM")
-                };
-                let at = flat(pt);
-                let tag = at + vec2(if i == 0 { -17. } else { 17. }, 24.);
-                line(at, tag, 3., color);
-                g.circle_filled(at, 5., color);
-                g.circle_stroke(at, 6., Stroke::new(1.5, Color32::WHITE));
-                g.rect_filled(Rect::from_center_size(tag, vec2(34., 17.)), 2., color);
-                label(tag, name.to_string(), Color32::WHITE);
-            }
         }
         let Some(pos) = r.hover_pos() else {
             return false;
@@ -1470,5 +1548,18 @@ fn sensor_dividers_and_meter_loading() {
         assert_eq!(reopened, p);
         let v = read(&reopened, &meter, red, black).unwrap();
         assert!((v - 5. * ratio / (1. + ratio)).abs() < 1e-10);
+    }
+}
+
+#[test]
+fn probe_tags_stay_separate_at_edges_and_in_reverse_order() {
+    let rect = Rect::from_min_size(Pos2::ZERO, vec2(300., 220.));
+    for first in [pos2(5., 5.), pos2(295., 215.), pos2(160., 90.)] {
+        for second in [first, first - vec2(40., 0.), first - vec2(0., 10.)] {
+            let a = probe_tag(rect, first, 0, None);
+            let b = probe_tag(rect, second, 1, Some(first));
+            assert!(rect.contains(a) && rect.contains(b));
+            assert!((a.x - b.x).abs() >= 37. || (a.y - b.y).abs() >= 20.);
+        }
     }
 }

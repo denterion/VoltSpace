@@ -2,18 +2,19 @@
 
 <video controls preload="metadata" width="100%" src="voltspace-intro.mp4"></video>
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.15/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.16/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-**Alpha 15** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
+**Alpha 16** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
 
-- Save a complete DC probe pair in a .voltspace project. After reopening, choose **Laboratory → Physical assembly** to recalculate the voltage using the saved polarity and input mode. Projects containing probes require Alpha 15 or later.
-- Open **Laboratory → NTC · temperature and voltage**. At 25 °C the ideal probes read 2.500000 V. Select 10 MΩ to see the loaded voltage of 2.498751 V. Try 50 °C.
-- Open **Laboratory → LDR · light and voltage** and increase illuminance from 1 to 1000 lx. Both resistance and voltage across the sensor decrease.
-- On a socket board select **Probes · V DC**. Click the positive contact and then COM. Use **Swap ±** to reverse polarity or right-click to clear both probes.
+[Watch the trailer · Russian titles · 32 s](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.16/VoltSpace-Alpha16-Trailer-RU.mp4)
+
+- In Physical assembly, place both DC probes on the flat board and switch to 3D with the probe tool active. The reading stays visible as you rotate the board.
+- Probe labels now separate even when both leads touch the same socket.
+- Recognize resistors by their value bands and distinguish NTC thermistors from photoresistors by their body and sensing pattern.
 
 Run the application from a writable folder with a graphics driver supporting Vulkan or DirectX 12. On Windows open VoltSpace.exe. On Linux start ./voltspace under X11 or XWayland. Select EN or RU at the top. Lesson text is in Russian.
 

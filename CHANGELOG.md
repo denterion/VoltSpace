@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.16
+
+- Keep DC probe markers and readings visible during mounting preview rotation. Separate overlapping probe labels.
+- Separate middle-button pan from left-button rotation in mounting preview.
+- Draw value bands, NTC bodies and photoresistor tracks on the board.
+- Add native camera orbit capture and a 32-second Russian trailer as a separate download.
+
 ## 0.1.0-alpha.15 · Saved DC probes
 
 - Restore both DC probes and the ideal or 10 MΩ input in desktop projects. The assembly panel recomputes voltage on opening.
