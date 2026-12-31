@@ -1,8 +1,8 @@
 # Границы применимости VoltSpace
 
-## Alpha 17
+## Alpha 18
 
-DC probes target the socket plane in either view. Component bodies do not occlude hit testing. PCB probing is unsupported.
+Socket picking uses projected component silhouettes in 3D. It does not model physical probe clearance, leads, wires or labels. PCB probing remains unsupported.
 
 ## Alpha 15
 

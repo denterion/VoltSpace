@@ -2,16 +2,17 @@
 
 <video controls preload="metadata" width="100%" src="voltspace-intro.mp4"></video>
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.17/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.18/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-**Alpha 17** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
+**Alpha 18** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
 
 [Watch the trailer · Russian titles · 32 s](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.16/VoltSpace-Alpha16-Trailer-RU.mp4)
 
+- In 3D, clicking a component body leaves the probes in place. A cyan ring marks the nearest visible free socket on the same electrical net when available. Click that socket or rotate the board.
 - Select **Probes · V DC** in Physical assembly. In 3D, click two sockets for + and COM. Drag to rotate and use the wheel to zoom.
 - Under **Move**, select **+** or **COM** to move just that lead. **Pair** starts a new pair on the next click. Right-click to reset.
 - Clicks in the board gap or halfway between sockets in 3D leave the measurement unchanged.

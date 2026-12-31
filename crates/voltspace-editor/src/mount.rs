@@ -812,6 +812,37 @@ impl Document {
         }
     }
 }
+// Screen-space body silhouettes. A disc is a segment with coincident ends.
+struct Body {
+    start: Pos2,
+    end: Pos2,
+    radius: f32,
+}
+
+impl Body {
+    fn covers(&self, pos: Pos2) -> bool {
+        let span = self.end - self.start;
+        let t = (pos - self.start).dot(span) / span.length_sq().max(f32::EPSILON);
+        (self.start + span * t.clamp(0., 1.)).distance_sq(pos) <= self.radius * self.radius
+    }
+}
+
+fn probe_alternative(
+    report: &Report,
+    socket: Point,
+    flat: impl Fn(Point) -> Pos2,
+    visible: Rect,
+    bodies: &[Body],
+) -> Option<Pos2> {
+    let origin = flat(socket);
+    report
+        .connected_holes(socket)
+        .filter(|&pt| pt != socket && report.route_hint(None, pt) == Some(RouteHint::Free))
+        .map(flat)
+        .filter(|&at| visible.contains(at) && !bodies.iter().any(|body| body.covers(at)))
+        .min_by(|a, b| a.distance_sq(origin).total_cmp(&b.distance_sq(origin)))
+}
+
 fn probe_tag(rect: Rect, at: Pos2, index: usize, first: Option<Pos2>) -> Pos2 {
     let edge = rect.shrink2(vec2(19., 11.));
     let mut tag = edge.clamp(
@@ -1136,6 +1167,13 @@ impl Mount {
                 g.circle_filled(flat(pad.at), pad.drill as f32 * 0.5 * scale, ink);
             }
         }
+        let mut bodies = Vec::new();
+        let probing = self.preview && self.tool == Action::Probe && r.hovered();
+        let mut record = |start, end, radius| {
+            if probing {
+                bodies.push(Body { start, end, radius });
+            }
+        };
         for d in &p.circuit.components {
             let Some(pads) = b.parts.get(&d.id) else {
                 continue;
@@ -1157,6 +1195,7 @@ impl Mount {
                     .and_then(voltspace_components::sensor::Sensor::from_spec);
                 if let Some(sensor) = sensor {
                     let r = width * 0.84;
+                    record(mid, mid, r + 1.5);
                     g.circle_filled(mid, r + 1.5, ink);
                     if sensor.curve == voltspace_components::sensor::Curve::Ntc {
                         g.circle_filled(mid, r, rgb(26, 98, 154));
@@ -1178,7 +1217,9 @@ impl Mount {
                         }
                     }
                 } else {
-                    line(u.lerp(v, 0.22), u.lerp(v, 0.78), width + 2., ink);
+                    let (left, right) = (u.lerp(v, 0.22), u.lerp(v, 0.78));
+                    record(left, right, width * 0.5 + 1.);
+                    line(left, right, width + 2., ink);
                     let resistor = d.definition == Resistor;
                     line(
                         u.lerp(v, 0.23),
@@ -1207,12 +1248,11 @@ impl Mount {
                     line(flat(pad.at), project(pad.at, z), 35. * scale, pale)
                 }
                 for pair in pads.windows(2) {
-                    line(
-                        project(pair[0].at, z),
-                        project(pair[1].at, z),
-                        100. * scale,
-                        rgb(42, 49, 54),
-                    )
+                    let start = project(pair[0].at, z);
+                    let end = project(pair[1].at, z);
+                    let width = (100. * scale).max(1.);
+                    record(start, end, width * 0.5);
+                    line(start, end, width, rgb(42, 49, 54))
                 }
             }
             g.circle_stroke(
@@ -1305,6 +1345,32 @@ impl Mount {
             // Leave a dead zone between projected sockets. Never guess on a boundary.
             let socket = vec2(pt[0] as f32, pt[1] as f32);
             if b.group(pt).is_none() || (self.preview && (delta - socket).length() > step * 0.46) {
+                return false;
+            }
+            if bodies
+                .iter()
+                .any(|body| body.covers(pos) || body.covers(flat(pt)))
+            {
+                ui.ctx().set_cursor_icon(CursorIcon::NotAllowed);
+                let alternative = report.and_then(|report| {
+                    probe_alternative(report, pt, flat, g.clip_rect().shrink(ring + 3.), &bodies)
+                });
+                let message = if let Some(at) = alternative {
+                    g.circle_stroke(at, ring + 1., Stroke::new(4., ink));
+                    g.circle_stroke(at, ring + 1., Stroke::new(2., cyan));
+                    tr(
+                        "Гнездо закрыто · кольцо — та же сеть",
+                        "Blocked · ring marks the same net",
+                    )
+                } else {
+                    tr(
+                        "Гнездо закрыто · поверните плату",
+                        "Blocked · rotate the board",
+                    )
+                };
+                let at = rect.center_top() + vec2(0., 14.);
+                g.rect_filled(Rect::from_center_size(at, vec2(276., 22.)), 2., ink);
+                label(at, message.to_owned(), gold);
                 return false;
             }
             ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
@@ -1651,6 +1717,12 @@ fn rotated_board_probe_clicks() {
     assert_eq!(mount.probes().unwrap().points, points);
     mount.meter.reading = Some(Ok(2.5));
     mount.meter.move_lead = Some(1);
+    // At 90 degrees R1 hides (10,6) and the NTC disc hides (16,7).
+    for pos in [target(10, 6), target(16, 7)] {
+        click(&mut mount, pos);
+        assert_eq!(mount.probes().unwrap().points, points);
+        assert_eq!(mount.meter_voltage(), Some(2.5));
+    }
     click(&mut mount, target(14, 5));
     assert_eq!(
         mount.probes().unwrap().points,
@@ -1665,4 +1737,36 @@ fn rotated_board_probe_clicks() {
     );
     mount.meter.clear();
     assert!(mount.meter.move_lead.is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn probe_alternative_stays_on_net_and_skips_hidden_or_occupied_holes() {
+    let mut e = Editor::with_config(Settings::default(), LayoutConfig::default()).unwrap();
+    e.sensor_demo(false).unwrap();
+    let p = e.doc().session.project();
+    let board = p.layout.board.as_ref().unwrap();
+    let report = board.inspect(p).unwrap();
+    let flat = |[x, y]: Point| pos2(x as f32 / PITCH as f32, y as f32 / PITCH as f32);
+    let at = [14 * PITCH, 8 * PITCH];
+    // Rows 7 and 6 are occupied by the NTC and R1.
+    let visible = Rect::from_min_max(pos2(0., 0.), pos2(30., 20.));
+    let pick = |bounds, bodies: &[Body]| probe_alternative(&report, at, flat, bounds, bodies);
+    assert_eq!(pick(visible, &[]), Some(pos2(14., 5.)));
+    let disc = Body {
+        start: pos2(14., 5.),
+        end: pos2(14., 5.),
+        radius: 0.4,
+    };
+    assert_eq!(pick(visible, &[disc]), Some(pos2(14., 4.)));
+    let bar = Body {
+        start: pos2(13., 4.5),
+        end: pos2(15., 4.5),
+        radius: 0.6,
+    };
+    assert_eq!(pick(visible, &[bar]), None);
+    assert_eq!(
+        pick(Rect::from_min_max(pos2(0., 6.), pos2(30., 20.)), &[]),
+        None
+    );
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.18
+
+- Block 3D probe clicks when a component covers the pointer or the selected socket center.
+- Highlight a visible, unoccupied socket on the same physical net without changing the measurement.
+
 ## 0.1.0-alpha.17
 
 - Place voltage probes on rotated socket boards without leaving 3D. Reject gaps and ambiguous clicks between holes.
