@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.15 · Saved DC probes
+
+- Restore both DC probes and the ideal or 10 MΩ input in desktop projects. The assembly panel recomputes voltage on opening.
+- Reject probe coordinates outside the board. Omit incomplete pairs for compatibility with older files.
+
 ## 0.1.0-alpha.14 · Sensor dividers and DC probes
 
 - Four static resistive sensor presets and two editable 5 V labs. Original uncalibrated sensor entries remain unchanged.

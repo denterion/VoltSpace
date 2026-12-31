@@ -50,7 +50,28 @@ impl Default for Mount {
         }
     }
 }
+#[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Probes {
+    pub points: [Point; 2],
+    pub ideal: bool,
+}
 impl Mount {
+    /// Save only a complete pair. A partial selection is a transient gesture.
+    pub(super) fn probes(&self) -> Option<Probes> {
+        Some(Probes {
+            points: self.meter.points.as_slice().try_into().ok()?,
+            ideal: self.meter.ideal,
+        })
+    }
+    pub(super) fn restore_probes(&mut self, probes: Probes) {
+        self.meter.clear();
+        self.meter.points.extend(probes.points);
+        self.meter.ideal = probes.ideal;
+        self.tool = Action::Probe;
+        self.preview = false;
+        self.pending = None;
+    }
     pub fn invalidate(&mut self) {
         self.pending = None;
         self.check = None;

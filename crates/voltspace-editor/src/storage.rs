@@ -23,6 +23,8 @@ type Pack = Bundle<Workspace, Records>;
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Preferences {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    probes: Option<mount::Probes>,
     plan: analysis::Plan,
     span: f64,
     hz: f64,
@@ -66,6 +68,16 @@ fn validate(p: &Project, s: &Workspace, r: &Records) -> VsResult<()> {
     let component = |id: &Object| p.circuit.components.iter().any(|d| d.id == *id);
     let node = |id: &Object| p.layout.positions.contains_key(id);
     let a = &s.prefs;
+    if let Some(probes) = a.probes {
+        let board = p.layout.board.as_ref().ok_or(INVALID)?;
+        if probes
+            .points
+            .iter()
+            .any(|&point| board.group(point).is_none())
+        {
+            return Err(INVALID);
+        }
+    }
     a.plan.validate(p, &r.analysis)?;
     let logic = &a.digital;
     if !(1e-8..=100.).contains(&a.span)
@@ -182,6 +194,13 @@ impl Document {
             .delays
             .retain(|id, _| c.components.iter().any(|d| d.id == *id));
         Preferences {
+            probes: self
+                .session
+                .project()
+                .layout
+                .board
+                .as_ref()
+                .and_then(|_| self.mount.probes()),
             plan: self.analysis.plan(self.session.project()),
             span: self.rack.span,
             hz: self.rack.ac_hz,
@@ -272,6 +291,9 @@ impl Document {
         let mut d = Self::with_mode(project, file, t, Mode::Stop)?;
         let a = session.prefs;
         d.analysis.restore(a.plan, results.analysis.clone());
+        if let Some(probes) = a.probes {
+            d.mount.restore_probes(probes);
+        }
         d.rack.span = a.span;
         d.rack.ac_hz = a.hz;
         d.heat.model.ambient = a.ambient;
@@ -1207,6 +1229,66 @@ mod tests {
         e.doc_mut().clear_recovery();
         assert!(!recovery.exists());
         fs::remove_file(path).unwrap()
+    }
+    #[test]
+    fn board_probes_roundtrip_and_validation() {
+        let mut e = editor();
+        let t = e.t();
+        e.sensor_demo(false).unwrap();
+        let d = e.doc_mut();
+        let mut probes = d.mount.probes().unwrap();
+        probes.points.swap(0, 1);
+        probes.ideal = false;
+        // The default empty board is only a preview until the first edit.
+        let mut preview = editor();
+        let empty = preview.doc_mut();
+        assert!(empty.session.project().layout.board.is_none());
+        empty.mount.restore_probes(probes);
+        assert!(empty.bundle().unwrap().session.prefs.probes.is_none());
+        d.mount.restore_probes(probes);
+        let pack = d.bundle().unwrap();
+        let bytes = pack.encode().unwrap();
+        let mut doc = Document::unpack(Pack::decode(&bytes).unwrap(), "probes".into(), t).unwrap();
+        assert_eq!(doc.mount.probes(), Some(probes));
+        assert!(doc.mount.meter_voltage().is_none());
+        doc.mount.open = true;
+        let ctx = Context::default();
+        for _ in 0..2 {
+            let mut frame = ctx.run_ui(RawInput::default(), |ui| doc.mounting(ui.ctx(), false));
+            frame.textures_delta.clear();
+        }
+        let measured = doc.mount.meter_voltage().unwrap();
+        assert!((measured + 5. / 2.001).abs() < 1e-10);
+        assert!(!doc.extra_dirty());
+        doc.mount.invalidate();
+        assert!(doc.extra_dirty());
+        let cleared = doc.bundle().unwrap();
+        assert!(
+            !serde_json::to_value(&cleared.session.prefs)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .contains_key("probes")
+        );
+        assert!(
+            Document::unpack(
+                Pack::decode(&cleared.encode().unwrap()).unwrap(),
+                "legacy".into(),
+                t
+            )
+            .unwrap()
+            .mount
+            .probes()
+            .is_none()
+        );
+        for point in [[0, 0], [1, 1], [254, 9 * 254], [i32::MAX, i32::MIN]] {
+            let mut bad = Pack::decode(&bytes).unwrap();
+            bad.session.prefs.probes.as_mut().unwrap().points[0] = point;
+            assert!(Document::unpack(bad, "invalid".into(), t).is_err());
+        }
+        let mut bad = Pack::decode(&bytes).unwrap();
+        bad.project.layout.board = None;
+        assert!(Document::unpack(bad, "missing".into(), t).is_err());
     }
     #[test]
     fn storage_laboratory_logic_and_board() {
