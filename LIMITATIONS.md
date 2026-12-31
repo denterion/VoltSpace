@@ -1,8 +1,8 @@
 # Границы применимости VoltSpace
 
-## Alpha 18
+## Alpha 19
 
-Socket picking uses projected component silhouettes in 3D. It does not model physical probe clearance, leads, wires or labels. PCB probing remains unsupported.
+3D socket picking checks projected bodies, leads, jumpers and label rectangles. It does not simulate probe geometry or mechanical clearances. PCB probing remains unsupported.
 
 ## Alpha 15
 

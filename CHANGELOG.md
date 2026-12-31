@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.19
+
+- Protect 3D probe placement from clicks through jumpers, leads and labels. Keep wire endpoints accessible.
+- Toggle component names in both assembly views. Label backgrounds now use measured text dimensions.
+
 ## 0.1.0-alpha.18
 
 - Block 3D probe clicks when a component covers the pointer or the selected socket center.

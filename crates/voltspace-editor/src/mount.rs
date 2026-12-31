@@ -16,6 +16,7 @@ pub(super) struct Mount {
     pending: Option<Point>,
     back: bool,
     preview: bool,
+    labels: bool,
     zoom: f32,
     pan: Vec2,
     angle: f32,
@@ -36,6 +37,7 @@ impl Default for Mount {
             pending: None,
             back: false,
             preview: false,
+            labels: true,
             zoom: 1.,
             pan: Vec2::ZERO,
             angle: -0.32,
@@ -470,6 +472,7 @@ impl Document {
                         history = Some(redo)
                     }
                 }
+                ui.toggle_value(&mut m.labels, tr("Подписи", "Labels"));
                 ui.separator();
                 ui.menu_button(
                     match b.kind {
@@ -812,7 +815,25 @@ impl Document {
         }
     }
 }
-// Screen-space body silhouettes. A disc is a segment with coincident ends.
+// A conductor may obstruct other sockets but not its own contacts.
+enum Obstacle {
+    Solid(Body),
+    Conductor(Body, [Pos2; 2]),
+    Label(Rect),
+}
+
+impl Obstacle {
+    fn blocks(&self, socket: Pos2, pointer: Pos2) -> bool {
+        let body = match self {
+            Self::Label(bounds) => return bounds.contains(socket) || bounds.contains(pointer),
+            Self::Conductor(_, contacts) if contacts.contains(&socket) => return false,
+            Self::Solid(body) | Self::Conductor(body, _) => body,
+        };
+        body.covers(socket) || body.covers(pointer)
+    }
+}
+
+// Screen-space stroke. A disc is a segment with coincident ends.
 struct Body {
     start: Pos2,
     end: Pos2,
@@ -832,14 +853,14 @@ fn probe_alternative(
     socket: Point,
     flat: impl Fn(Point) -> Pos2,
     visible: Rect,
-    bodies: &[Body],
+    obstacles: &[Obstacle],
 ) -> Option<Pos2> {
     let origin = flat(socket);
     report
         .connected_holes(socket)
         .filter(|&pt| pt != socket && report.route_hint(None, pt) == Some(RouteHint::Free))
         .map(flat)
-        .filter(|&at| visible.contains(at) && !bodies.iter().any(|body| body.covers(at)))
+        .filter(|&at| visible.contains(at) && !obstacles.iter().any(|item| item.blocks(at, at)))
         .min_by(|a, b| a.distance_sq(origin).total_cmp(&b.distance_sq(origin)))
 }
 
@@ -1125,6 +1146,23 @@ impl Mount {
                 }
             }
         }
+        let mut obstacles = Vec::new();
+        let probing = self.preview && self.tool == Action::Probe && r.hovered();
+        let mut record = |item| {
+            if probing {
+                obstacles.push(item);
+            }
+        };
+        let conductor = |start, end, width: f32, contacts| {
+            Obstacle::Conductor(
+                Body {
+                    start,
+                    end,
+                    radius: width.max(1.) * 0.5,
+                },
+                contacts,
+            )
+        };
         for t in &b.tracks {
             let col = if pcb {
                 if t.back {
@@ -1144,7 +1182,9 @@ impl Mount {
             } else {
                 [(a, mid(t.a)), (mid(t.a), mid(t.b)), (mid(t.b), end)]
             } {
-                line(u, v, t.width as f32 * scale, col);
+                let width = t.width as f32 * scale;
+                record(conductor(u, v, width, [a, end]));
+                line(u, v, width, col);
                 if pcb {
                     break;
                 }
@@ -1167,13 +1207,6 @@ impl Mount {
                 g.circle_filled(flat(pad.at), pad.drill as f32 * 0.5 * scale, ink);
             }
         }
-        let mut bodies = Vec::new();
-        let probing = self.preview && self.tool == Action::Probe && r.hovered();
-        let mut record = |start, end, radius| {
-            if probing {
-                bodies.push(Body { start, end, radius });
-            }
-        };
         for d in &p.circuit.components {
             let Some(pads) = b.parts.get(&d.id) else {
                 continue;
@@ -1184,9 +1217,14 @@ impl Mount {
             let (u, v) = (project(a, z), project(end, z));
             let c = if selected == Some(d.id) { cyan } else { gold };
             if pads.len() == 2 {
-                line(flat(a), u, 35. * scale, pale);
-                line(flat(end), v, 35. * scale, pale);
-                line(u, v, 35. * scale, if pcb { pale } else { rgb(82, 91, 104) });
+                let contacts = [flat(a), flat(end)];
+                let lead = if pcb { pale } else { rgb(82, 91, 104) };
+                for (start, end, color) in
+                    [(contacts[0], u, pale), (contacts[1], v, pale), (u, v, lead)]
+                {
+                    record(conductor(start, end, 35. * scale, contacts));
+                    line(start, end, 35. * scale, color);
+                }
                 let width = (200. * scale).clamp(9., 42.);
                 let mid = u.lerp(v, 0.5);
                 let sensor = d
@@ -1195,7 +1233,11 @@ impl Mount {
                     .and_then(voltspace_components::sensor::Sensor::from_spec);
                 if let Some(sensor) = sensor {
                     let r = width * 0.84;
-                    record(mid, mid, r + 1.5);
+                    record(Obstacle::Solid(Body {
+                        start: mid,
+                        end: mid,
+                        radius: r + 1.5,
+                    }));
                     g.circle_filled(mid, r + 1.5, ink);
                     if sensor.curve == voltspace_components::sensor::Curve::Ntc {
                         g.circle_filled(mid, r, rgb(26, 98, 154));
@@ -1218,7 +1260,11 @@ impl Mount {
                     }
                 } else {
                     let (left, right) = (u.lerp(v, 0.22), u.lerp(v, 0.78));
-                    record(left, right, width * 0.5 + 1.);
+                    record(Obstacle::Solid(Body {
+                        start: left,
+                        end: right,
+                        radius: width * 0.5 + 1.,
+                    }));
                     line(left, right, width + 2., ink);
                     let resistor = d.definition == Resistor;
                     line(
@@ -1245,13 +1291,20 @@ impl Mount {
                 }
             } else {
                 for pad in pads {
-                    line(flat(pad.at), project(pad.at, z), 35. * scale, pale)
+                    let contact = flat(pad.at);
+                    let top = project(pad.at, z);
+                    record(conductor(contact, top, 35. * scale, [contact; 2]));
+                    line(contact, top, 35. * scale, pale)
                 }
                 for pair in pads.windows(2) {
                     let start = project(pair[0].at, z);
                     let end = project(pair[1].at, z);
                     let width = (100. * scale).max(1.);
-                    record(start, end, width * 0.5);
+                    record(Obstacle::Solid(Body {
+                        start,
+                        end,
+                        radius: width * 0.5,
+                    }));
                     line(start, end, width, rgb(42, 49, 54))
                 }
             }
@@ -1261,12 +1314,13 @@ impl Mount {
                 Stroke::new(1.5, if pcb { Color32::WHITE } else { ink }),
             );
             let at = u.lerp(v, 0.5) - vec2(0., (160. * scale).max(17.));
-            g.rect_filled(
-                Rect::from_center_size(at, vec2(d.name.len() as f32 * 7. + 10., 16.)),
-                2.,
-                ink,
-            );
-            label(at, d.name.clone(), c);
+            if self.labels {
+                let text = g.layout_no_wrap(d.name.clone(), FontId::monospace(12.), c);
+                let bounds = Rect::from_center_size(at, text.size() + vec2(10., 3.));
+                record(Obstacle::Label(bounds));
+                g.rect_filled(bounds, 2., ink);
+                g.galley(at - text.size() * 0.5, text, c);
+            }
         }
         if self.tool == Action::Probe {
             for (i, &pt) in self.meter.points.iter().enumerate() {
@@ -1280,7 +1334,9 @@ impl Mount {
                 line(at, tag, 3., color);
                 g.circle_filled(at, 5., color);
                 g.circle_stroke(at, 6., Stroke::new(1.5, Color32::WHITE));
-                g.rect_filled(Rect::from_center_size(tag, vec2(34., 17.)), 2., color);
+                let bounds = Rect::from_center_size(tag, vec2(34., 17.));
+                record(Obstacle::Label(bounds));
+                g.rect_filled(bounds, 2., color);
                 label(tag, name.to_string(), Color32::WHITE);
             }
         }
@@ -1347,13 +1403,17 @@ impl Mount {
             if b.group(pt).is_none() || (self.preview && (delta - socket).length() > step * 0.46) {
                 return false;
             }
-            if bodies
-                .iter()
-                .any(|body| body.covers(pos) || body.covers(flat(pt)))
-            {
+            let at = flat(pt);
+            if obstacles.iter().any(|item| item.blocks(at, pos)) {
                 ui.ctx().set_cursor_icon(CursorIcon::NotAllowed);
                 let alternative = report.and_then(|report| {
-                    probe_alternative(report, pt, flat, g.clip_rect().shrink(ring + 3.), &bodies)
+                    probe_alternative(
+                        report,
+                        pt,
+                        flat,
+                        g.clip_rect().shrink(ring + 3.),
+                        &obstacles,
+                    )
                 });
                 let message = if let Some(at) = alternative {
                     g.circle_stroke(at, ring + 1., Stroke::new(4., ink));
@@ -1718,11 +1778,31 @@ fn rotated_board_probe_clicks() {
     mount.meter.reading = Some(Ok(2.5));
     mount.meter.move_lead = Some(1);
     // At 90 degrees R1 hides (10,6) and the NTC disc hides (16,7).
-    for pos in [target(10, 6), target(16, 7)] {
+    for pos in [target(10, 6), target(16, 7), target(7, 1), target(13, 6)] {
         click(&mut mount, pos);
         assert_eq!(mount.probes().unwrap().points, points);
         assert_eq!(mount.meter_voltage(), Some(2.5));
     }
+    mount.angle = 0.;
+    mount.zoom = 1.;
+    let front_scale = (828. / w).min(570. / (h * 0.62));
+    let label_center = screen.center()
+        + pan
+        + vec2(
+            11. * PITCH as f32 - w / 2.,
+            (6. * PITCH as f32 - h / 2.) * 0.62 - 260. * 0.78,
+        ) * front_scale
+        - vec2(0., (160. * front_scale).max(17.));
+    click(&mut mount, label_center);
+    assert_eq!(mount.probes().unwrap().points, points);
+    mount.labels = false;
+    click(&mut mount, label_center);
+    assert_eq!(mount.probes().unwrap().points[1], [11 * PITCH, 4 * PITCH]);
+    mount.labels = true;
+    mount.angle = std::f32::consts::FRAC_PI_2;
+    mount.zoom = zoom;
+    click(&mut mount, target(8, 1));
+    assert_eq!(mount.probes().unwrap().points[1], [8 * PITCH, PITCH]);
     click(&mut mount, target(14, 5));
     assert_eq!(
         mount.probes().unwrap().points,
@@ -1751,20 +1831,21 @@ fn probe_alternative_stays_on_net_and_skips_hidden_or_occupied_holes() {
     let at = [14 * PITCH, 8 * PITCH];
     // Rows 7 and 6 are occupied by the NTC and R1.
     let visible = Rect::from_min_max(pos2(0., 0.), pos2(30., 20.));
-    let pick = |bounds, bodies: &[Body]| probe_alternative(&report, at, flat, bounds, bodies);
+    let pick =
+        |bounds, obstacles: &[Obstacle]| probe_alternative(&report, at, flat, bounds, obstacles);
     assert_eq!(pick(visible, &[]), Some(pos2(14., 5.)));
     let disc = Body {
         start: pos2(14., 5.),
         end: pos2(14., 5.),
         radius: 0.4,
     };
-    assert_eq!(pick(visible, &[disc]), Some(pos2(14., 4.)));
+    assert_eq!(pick(visible, &[Obstacle::Solid(disc)]), Some(pos2(14., 4.)));
     let bar = Body {
         start: pos2(13., 4.5),
         end: pos2(15., 4.5),
         radius: 0.6,
     };
-    assert_eq!(pick(visible, &[bar]), None);
+    assert_eq!(pick(visible, &[Obstacle::Solid(bar)]), None);
     assert_eq!(
         pick(Rect::from_min_max(pos2(0., 6.), pos2(30., 20.)), &[]),
         None
