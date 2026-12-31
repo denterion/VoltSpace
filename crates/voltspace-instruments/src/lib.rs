@@ -134,6 +134,18 @@ fn branch(c: &mut Circuit, id: Id, definition: ComponentDefinition, nodes: [Id; 
         wiper: None,
     });
 }
+/// Add the default voltmeter input to a temporary circuit for an on-board DC reading.
+pub fn load_voltmeter(c: &mut Circuit, nodes: [Id; 2]) {
+    if nodes[0] != nodes[1] {
+        branch(
+            c,
+            Id::new_v4(),
+            ComponentDefinition::Resistor,
+            nodes,
+            Meter::new(Kind::Voltmeter).input,
+        );
+    }
+}
 pub fn expand(src: &Circuit, cfg: SimulationConfig) -> Result<Network<'_>> {
     use ComponentDefinition::*;
     use Kind::*;

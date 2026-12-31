@@ -8,6 +8,7 @@ enum Action {
     Via,
     Cut,
     Remove,
+    Probe,
 }
 pub(super) struct Mount {
     pub open: bool,
@@ -25,6 +26,7 @@ pub(super) struct Mount {
     check: Option<VsResult<Report>>,
     message: String,
     dc: Vec<String>,
+    meter: SocketMeter,
 }
 impl Default for Mount {
     fn default() -> Self {
@@ -44,6 +46,7 @@ impl Default for Mount {
             check: None,
             message: String::new(),
             dc: vec![],
+            meter: SocketMeter::default(),
         }
     }
 }
@@ -51,8 +54,94 @@ impl Mount {
     pub fn invalidate(&mut self) {
         self.pending = None;
         self.check = None;
+        self.meter.clear();
         self.dc.clear();
         self.message.clear()
+    }
+}
+#[derive(Default)]
+struct SocketMeter {
+    points: Vec<Point>,
+    ideal: bool,
+    reading: Option<VsResult<f64>>,
+}
+
+impl SocketMeter {
+    fn clear(&mut self) {
+        self.points.clear();
+        self.reading = None;
+    }
+    fn touch(&mut self, pt: Point) {
+        if self.points.len() == 2 {
+            self.clear();
+        }
+        self.points.push(pt);
+    }
+    fn measure(
+        &self,
+        b: &Board,
+        p: &Project,
+        report: &Report,
+        contacts: [Point; 2],
+    ) -> VsResult<f64> {
+        let (mut c, cfg) = b.assembled(p)?;
+        let node = |at| {
+            report
+                .socket_node(&c, at)
+                .ok_or(Error::Invalid("unconnected socket"))
+        };
+        let nodes = [node(contacts[0])?, node(contacts[1])?];
+        if !self.ideal {
+            voltspace_instruments::load_voltmeter(&mut c, nodes);
+        }
+        let result = voltspace_solver::solve(&c, cfg)?;
+        voltspace_instruments::voltage(&result, nodes).ok_or(Error::Invalid("unconnected socket"))
+    }
+    fn panel(&mut self, ui: &mut Ui, en: bool, b: &Board, p: &Project, report: &Report) {
+        let tr = |ru, english| if en { english } else { ru };
+        ui.horizontal(|ui| {
+            let was_ideal = self.ideal;
+            ui.selectable_value(&mut self.ideal, true, tr("Идеальный", "Ideal"));
+            ui.selectable_value(&mut self.ideal, false, tr("10 МОм", "10 MΩ"));
+            if was_ideal != self.ideal {
+                self.reading = None;
+            }
+        });
+        if let &[red, black] = self.points.as_slice() {
+            if self.reading.is_none() {
+                self.reading = Some(self.measure(b, p, report, [red, black]));
+            }
+            match self.reading.as_ref().unwrap() {
+                Ok(value) => {
+                    ui.strong(RichText::new(format!("{value:+.6} V")).monospace());
+                }
+                Err(Error::Invalid("unconnected socket")) => {
+                    ui.label(tr("Нет контакта с цепью", "No circuit contact"));
+                }
+                Err(e) => {
+                    ui.label(e.to_string());
+                }
+            }
+        } else if self.points.is_empty() {
+            ui.label(tr("Выберите +", "Select +"));
+        } else {
+            ui.label(tr("Выберите COM", "Select COM"));
+        }
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(
+                    self.points.len() == 2,
+                    Button::new(tr("Поменять ±", "Swap ±")),
+                )
+                .clicked()
+            {
+                self.points.swap(0, 1);
+                self.reading = None;
+            }
+            if ui.button(tr("Сброс", "Reset")).clicked() {
+                self.clear();
+            }
+        });
     }
 }
 impl Editor {
@@ -162,7 +251,26 @@ impl Editor {
         Ok(())
     }
     pub fn mounting_demo(&mut self, pcb: bool) -> VsResult<()> {
+        self.mounted_divider(pcb, None)
+    }
+    pub fn sensor_demo(&mut self, light: bool) -> VsResult<()> {
+        self.mounted_divider(false, Some(if light { "vs.ldr-20k" } else { "vs.ntc-10k" }))
+    }
+    fn mounted_divider(&mut self, pcb: bool, sensor: Option<&str>) -> VsResult<()> {
         let mut p = voltspace_labs::divider()?;
+        if let Some(key) = sensor {
+            let part = voltspace_components::builtins()
+                .iter()
+                .find(|s| s.id == key)
+                .ok_or(Error::Invalid("sensor"))?;
+            p.name = format!("{} · 5 V", part.symbol);
+            p.circuit.components[0].parameter.value_si = 5.;
+            p.circuit.components[1].parameter.value_si = part.nominal;
+            let load = &mut p.circuit.components[2];
+            load.name = format!("{}1", part.prefix);
+            load.spec = Some(Box::new(part.clone()));
+            load.parameter.value_si = part.nominal;
+        }
         let mut b = Board::new(if pcb { Kind::Pcb } else { Kind::Half });
         let positions = if pcb {
             [
@@ -205,8 +313,16 @@ impl Editor {
         }
         p.set_board(b)?;
         self.next += 1;
+        let load = p.circuit.components[2].id;
         self.open(Ok(p), format!("mount-{}", self.next));
-        self.doc_mut().mount.open = true;
+        let doc = self.doc_mut();
+        doc.mount.open = true;
+        if sensor.is_some() {
+            doc.select(Some(load));
+            doc.mount.tool = Action::Probe;
+            doc.mount.meter.ideal = true;
+            doc.mount.meter.points = vec![[14 * PITCH, 8 * PITCH], [20 * PITCH, 8 * PITCH]];
+        }
         Ok(())
     }
 }
@@ -220,6 +336,7 @@ impl Document {
         let mut history = None;
         let mut selection = self.selected;
         let mut update = None;
+        let mut sensor_edit = None;
         let p = self.session.project();
         let m = &mut self.mount;
         let mut b = p
@@ -230,7 +347,7 @@ impl Document {
             .unwrap_or_else(|| Board::new(Kind::Half));
         let pcb = b.kind == Kind::Pcb;
         let strips = b.kind.prototyping().is_some_and(|(_, strip)| strip);
-        if m.tool == Action::Cut && !strips {
+        if m.tool == Action::Cut && !strips || m.tool == Action::Probe && pcb {
             m.tool = Action::Place;
         }
         if m.check.is_none() {
@@ -493,6 +610,10 @@ impl Document {
                                 m.pending = None
                             }
                         }
+                        if let Some(part)=p.circuit.components.iter().find(|c|Some(c.id)==selection)
+                            && let Some(value)=super::panels::sensor_controls(ui,part,en) {
+                            sensor_edit=Some((part.id,value));
+                        }
                         ui.separator();
                         ui.horizontal(|ui| {
                             ui.label("KiCad");
@@ -513,7 +634,19 @@ impl Document {
                             }
                         }
                         ui.separator();
-                        if ui.button(tr("DC по монтажу", "Assembly DC")).clicked() {
+                        let run=ui.horizontal(|ui|{
+                            let run=ui.button(tr("DC по монтажу","Assembly DC")).clicked();
+                            if !pcb && ui.selectable_label(m.tool==Action::Probe && !m.preview,tr("Щупы · V DC","Probes · V DC")).clicked() {
+                                m.preview=false;
+                                m.pending=None;
+                                m.tool=Action::Probe;
+                            }
+                            run
+                        }).inner;
+                        if m.tool==Action::Probe && !m.preview && let Some(Ok(report))=&m.check {
+                            m.meter.panel(ui,en,&b,p,report);
+                        }
+                        if run {
                             m.message.clear();
                             m.dc.clear();
                             match b.assembled(p).and_then(|(c, cfg)| {
@@ -587,6 +720,8 @@ impl Document {
                 ui.vertical(|ui|{
  let tip=if m.preview{
  tr("3D · ЛКМ — вращение, колесо — масштаб","3D · drag to orbit, wheel to zoom")
+ }else if m.tool==Action::Probe {
+ tr("ЛКМ — сначала +, затем COM · ПКМ — сброс · Измерение по монтажу","Click + then COM · right click to clear · measures the physical board")
  }else if !pcb && m.tool==Action::Route {
  if m.pending.is_some() {
  tr("Кольца — исходная сеть · квадраты — варианты соединения по схеме · ПКМ — отмена","Rings mark the source net · squares mark matching sockets · right click cancels")
@@ -621,6 +756,11 @@ impl Document {
             self.history(redo, text(en))
         } else if let Some(next) = update {
             self.edit(Command::Replace(next), text(en));
+        } else if let Some((id, value)) = sensor_edit {
+            let points = self.mount.meter.points.clone();
+            if self.edit(Command::SetValue(id, value), text(en)) {
+                self.mount.meter.points = points;
+            }
         }
     }
 }
@@ -669,6 +809,9 @@ impl Mount {
             self.pan += r.drag_delta()
         }
         if r.secondary_clicked() {
+            if self.tool == Action::Probe {
+                self.meter.clear();
+            }
             self.pending = None
         }
         if self.preview && r.dragged() {
@@ -995,6 +1138,22 @@ impl Mount {
             g.circle_filled(flat(a), ring + 1., ink);
             g.circle_filled(flat(a), ring, gold);
         }
+        if self.tool == Action::Probe {
+            for (i, &pt) in self.meter.points.iter().enumerate() {
+                let (color, name) = if i == 0 {
+                    (rgb(193, 34, 41), "+")
+                } else {
+                    (rgb(31, 43, 61), "COM")
+                };
+                let at = flat(pt);
+                let tag = at + vec2(if i == 0 { -17. } else { 17. }, 24.);
+                line(at, tag, 3., color);
+                g.circle_filled(at, 5., color);
+                g.circle_stroke(at, 6., Stroke::new(1.5, Color32::WHITE));
+                g.rect_filled(Rect::from_center_size(tag, vec2(34., 17.)), 2., color);
+                label(tag, name.to_string(), Color32::WHITE);
+            }
+        }
         let Some(pos) = r.hover_pos() else {
             return false;
         };
@@ -1136,6 +1295,10 @@ impl Mount {
             return false;
         }
         match self.tool {
+            Action::Probe if click && !pcb => {
+                self.meter.touch(pt);
+                ui.ctx().request_repaint();
+            }
             Action::Place => {
                 if let Some(d) = p.circuit.components.iter().find(|d| Some(d.id) == selected) {
                     if let Some(existing) = b.parts.get(&d.id) {
@@ -1233,4 +1396,58 @@ fn diagnostic_language_preserves_labels() {
         assert_eq!(issue_text(&issue, false), format!("{ru} · R1.1 ↔ V1.1"));
     }
     assert_eq!(issue_text("OTHER R2.1", false), "OTHER R2.1");
+}
+
+#[cfg(test)]
+impl Mount {
+    pub(super) fn meter_voltage(&self) -> Option<f64> {
+        self.meter.reading.as_ref()?.as_ref().ok().copied()
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn sensor_dividers_and_meter_loading() {
+    use voltspace_components::sensor::Sensor;
+    let mut e = Editor::with_config(Settings::default(), LayoutConfig::default()).unwrap();
+    let mut meter = SocketMeter {
+        ideal: true,
+        ..Default::default()
+    };
+    let at = |x, y| [x * PITCH, y * PITCH];
+    for light in [false, true] {
+        e.sensor_demo(light).unwrap();
+        let mut p = e.doc().session.project().clone();
+        let d = &p.circuit.components[2];
+        let curve = Sensor::from_spec(d.spec.as_ref().unwrap()).unwrap();
+        let read = |p: &Project, m: &SocketMeter, a, b| {
+            let board = p.layout.board.as_ref().unwrap();
+            m.measure(board, p, &board.inspect(p).unwrap(), [a, b])
+        };
+        let red = at(14, 8);
+        let black = at(20, 8);
+        let initial = p.clone();
+        assert!((read(&p, &meter, red, black).unwrap() - 2.5).abs() < 1e-10);
+        assert!((read(&p, &meter, black, red).unwrap() + 2.5).abs() < 1e-10);
+        assert_eq!(read(&p, &meter, red, at(14, 5)).unwrap(), 0.);
+        assert!(read(&p, &meter, red, at(14, 11)).is_err());
+        assert!((read(&p, &meter, at(1, 1), at(29, 2)).unwrap() - 5.).abs() < 1e-10);
+        meter.ideal = false;
+        let reference = if light { 20000. } else { 10000. };
+        let expected = 5. / (2. + reference / 1e7);
+        assert!((read(&p, &meter, red, black).unwrap() - expected).abs() < 1e-10);
+        assert_eq!(p, initial);
+        meter.ideal = true;
+        let ratio = if light {
+            10_f64.powf(-0.7)
+        } else {
+            (3950_f64 * (1. / 323.15 - 1. / 298.15)).exp()
+        };
+        p.circuit.components[2].parameter.value_si =
+            curve.resistance(if light { 100. } else { 50. }).unwrap();
+        let reopened = Project::decode(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(reopened, p);
+        let v = read(&reopened, &meter, red, black).unwrap();
+        assert!((v - 5. * ratio / (1. + ratio)).abs() < 1e-10);
+    }
 }

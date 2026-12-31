@@ -409,6 +409,17 @@ fn distance_squared(a: Point, b: Point) -> i64 {
     i64::from(a[0] - b[0]).pow(2) + i64::from(a[1] - b[1]).pow(2)
 }
 impl Report {
+    /// Resolve a socket on the assembled circuit from this board snapshot.
+    /// A rail with no electrical terminal has no potential in the circuit.
+    pub fn socket_node(&self, assembled: &Circuit, at: Point) -> Option<Id> {
+        let group = self.sockets.get(&at)?;
+        assembled
+            .components
+            .iter()
+            .flat_map(|d| &d.terminals)
+            .find(|t| self.contacts.get(&t.id) == Some(group))
+            .map(|t| t.node)
+    }
     /// All holes on the same physical conductor, including paths through jumpers.
     pub fn connected_holes(&self, at: Point) -> impl Iterator<Item = Point> + '_ {
         let start = self.sockets.get(&at);

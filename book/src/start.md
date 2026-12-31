@@ -2,17 +2,17 @@
 
 <video controls preload="metadata" width="100%" src="voltspace-intro.mp4"></video>
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.13/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.14/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-**Alpha 13** · 138 catalog entries, 18 virtual instruments and 21 mounting profiles.
+**Alpha 14** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
 
-- Open **Laboratory → Repair a broken supply rail**. Run **Assembly DC**. Expect 0 V across R2. The main window still shows the intact schematic.
-- The jumper start is selected. Rings show connected sockets. Squares show free targets for repairing the open. Click the first square to the right of the gap on the top red rail (column 31). Run Assembly DC again and check for 6 V across R2.
-- In your own project choose **Suggest jumper** below the component list when the board reports an open. Right-click to cancel. A schematic mismatch warning still allows intentional experiments.
+- Open **Laboratory → NTC · temperature and voltage**. At 25 °C the ideal probes read 2.500000 V. Select 10 MΩ to see the loaded voltage of 2.498751 V. Try 50 °C.
+- Open **Laboratory → LDR · light and voltage** and increase illuminance from 1 to 1000 lx. Both resistance and voltage across the sensor decrease.
+- On a socket board select **Probes · V DC**. Click the positive contact and then COM. Use **Swap ±** to reverse polarity or right-click to clear both probes.
 
 Run the application from a writable folder with a graphics driver supporting Vulkan or DirectX 12. On Windows open VoltSpace.exe. On Linux start ./voltspace under X11 or XWayland. Select EN or RU at the top. Lesson text is in Russian.
 

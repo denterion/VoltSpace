@@ -404,6 +404,32 @@ impl Editor {
             if item(
                 ui,
                 if self.settings.english {
+                    "NTC · temperature and voltage"
+                } else {
+                    "NTC · температура и напряжение"
+                },
+                "",
+                true,
+            ) && let Err(e) = self.sensor_demo(false)
+            {
+                self.doc_mut().report(e);
+            }
+            if item(
+                ui,
+                if self.settings.english {
+                    "LDR · light and voltage"
+                } else {
+                    "LDR · свет и напряжение"
+                },
+                "",
+                true,
+            ) && let Err(e) = self.sensor_demo(true)
+            {
+                self.doc_mut().report(e);
+            }
+            if item(
+                ui,
+                if self.settings.english {
                     "Repair a broken supply rail"
                 } else {
                     "Практикум · восстановить питание"

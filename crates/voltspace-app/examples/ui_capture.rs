@@ -65,6 +65,11 @@ fn main() -> Result {
             editor.mounting_demo(pcb)?;
         }
     }
+    for flag in ["--ntc", "--ldr"] {
+        if std::env::args().any(|a| a == flag) {
+            editor.sensor_demo(flag == "--ldr")?;
+        }
+    }
     if std::env::args().any(|a| a == "--repair") {
         editor.repair_demo()?;
     }

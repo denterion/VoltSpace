@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.14 · Sensor dividers and DC probes
+
+- Four static resistive sensor presets and two editable 5 V labs. Original uncalibrated sensor entries remain unchanged.
+- Click two sockets to measure physical DC voltage. Compare an ideal meter with a 10 MΩ input, reverse leads and detect isolated sockets.
+
 ## 0.1.0-alpha.13 · Guided jumper repair
 
 - Follow physical nets across jumpers. Hover a socket to see connected holes, including paths around strip cuts.

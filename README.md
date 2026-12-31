@@ -1,22 +1,22 @@
 ![VoltSpace — Open Source 2D/3D Circuit Simulator. See electricity. Understand physics.](assets/branding/banner.svg)
 
-**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.13/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
+**Build your first circuit** · [Watch the 95-second lesson](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.14/voltspace-intro.mp4). Open **Help → Video tutorial** and select **Try it** to start a blank 2D sheet.
 
 1. Drag a 5 V DC source and a 1 kΩ resistor onto the sheet. Leave space between the pins.
 2. Press W and connect V1 positive to the first pin of R1. Use W twice more to connect V1 negative and the other end of R1 to the same GND node.
 3. Choose **Tools → Instruments → Voltmeter**, select V DC and **Measure across… → R1**. Press F5. Expect 5 V across R1 and 5 mA through it.
 
-**Alpha 13** · 138 catalog entries, 18 virtual instruments and 21 mounting profiles.
+**Alpha 14** · 142 catalog entries, 18 virtual instruments and 21 mounting profiles.
 
-- Open **Laboratory → Repair a broken supply rail**. Run **Assembly DC**. Expect 0 V across R2. The main window still shows the intact schematic.
-- The jumper start is selected. Rings show connected sockets. Squares show free targets for repairing the open. Click the first square to the right of the gap on the top red rail (column 31). Run Assembly DC again and check for 6 V across R2.
-- In your own project choose **Suggest jumper** below the component list when the board reports an open. Right-click to cancel. A schematic mismatch warning still allows intentional experiments.
+- Open **Laboratory → NTC · temperature and voltage**. At 25 °C the ideal probes read 2.500000 V. Select 10 MΩ to see the loaded voltage of 2.498751 V. Try 50 °C.
+- Open **Laboratory → LDR · light and voltage** and increase illuminance from 1 to 1000 lx. Both resistance and voltage across the sensor decrease.
+- On a socket board select **Probes · V DC**. Click the positive contact and then COM. Use **Swap ±** to reverse polarity or right-click to clear both probes.
 
 **Draw a schematic, wire it in 3D and measure the same circuit offline.**
 
 **[Download](#download)** · [Documentation](book/src/SUMMARY.md) · [Getting Started](#getting-started) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Русский](README.ru.md)
 
-[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.13)
+[![Alpha](https://img.shields.io/badge/status-Alpha-4285F4)](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.14)
 [![Build status](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denterion/VoltSpace/actions/workflows/ci.yml)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-151D29)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024-151D29)](Cargo.toml)
@@ -59,16 +59,16 @@ Some parts have geometry only. SPICE and KiCad exchange cover subsets. Check res
 
 ## Download
 
-**[VoltSpace Windows 0.1.0-alpha.13](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.13)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.13/SHA256SUMS) · [Installation and platform checks](RELEASE_NOTES.md)
+**[VoltSpace Windows 0.1.0-alpha.14](https://github.com/denterion/VoltSpace/releases/tag/v0.1.0-alpha.14)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.14/SHA256SUMS) · [Installation and platform checks](RELEASE_NOTES.md)
 
-- **Windows x64 · 0.1.0-alpha.13** · [Portable ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.13/VoltSpace-0.1.0-alpha.13-windows-x64-portable.zip) / [Setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.13/VoltSpace-0.1.0-alpha.13-windows-x64-setup.exe). Vulkan or DirectX 12. Unsigned. Extract to a writable folder and run `VoltSpace.exe`, or install into an empty directory.
+- **Windows x64 · 0.1.0-alpha.14** · [Portable ZIP](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.14/VoltSpace-0.1.0-alpha.14-windows-x64-portable.zip) / [Setup](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.14/VoltSpace-0.1.0-alpha.14-windows-x64-setup.exe). Vulkan or DirectX 12. Unsigned. Extract to a writable folder and run `VoltSpace.exe`, or install into an empty directory.
 - **Linux x86-64 · 0.1.0-alpha.1 (experimental)** · [SHA256SUMS](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/SHA256SUMS) · [tar.gz](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.tar.gz) / [AppImage](https://github.com/denterion/VoltSpace/releases/download/v0.1.0-alpha.1/VoltSpace-0.1.0-alpha.1-linux-x64.AppImage). glibc ≥ 2.35, X11/XWayland, libxkbcommon-x11, Vulkan. Run `./voltspace` after extraction. Physical GPUs and direct FUSE mounting remain untested on Linux.
 
 Compare the file digest with SHA256SUMS using PowerShell’s `Get-FileHash` or Linux’s `sha256sum`. Save copies of bundled examples outside the install folder before uninstalling. Offline help lives in `manual/index.html`.
 
 ## Getting Started
 
-**First measurement.** In Windows Alpha 13, use **Help → First experiment** to replay the tutorial. In the editor, choose EN and open the voltage divider. With 9 V across 1 kΩ and 2 kΩ, expect 6 V at OUT. Change R2 to 1 kΩ, apply and rerun DC. Did OUT fall to 4.5 V? Try the [eight examples](assets/examples/alpha) with the [experiment guide](book/src/labs.md).
+**First measurement.** In Windows Alpha 14, use **Help → First experiment** to replay the tutorial. In the editor, choose EN and open the voltage divider. With 9 V across 1 kΩ and 2 kΩ, expect 6 V at OUT. Change R2 to 1 kΩ, apply and rerun DC. Did OUT fall to 4.5 V? Try the [eight examples](assets/examples/alpha) with the [experiment guide](book/src/labs.md).
 
 **From source.** Install [Rust and system dependencies](CONTRIBUTING.md#setup) first.
 
@@ -97,7 +97,7 @@ flowchart TD
 
 ## Roadmap
 
-**Alpha 13 for Windows** finds recovery snapshots in the background. Choose **File → Recovery → Refresh list** to see the 64 most recent snapshots, newest first. Saved circuits open with simulation stopped. **Planned next** are clean Windows VM and scaling checks and a Linux package with the updated catalog. Longer term, the project aims to validate more device models and thermal profiles against measurements.
+**Alpha 14 for Windows** finds recovery snapshots in the background. Choose **File → Recovery → Refresh list** to see the 64 most recent snapshots, newest first. Saved circuits open with simulation stopped. **Planned next** are clean Windows VM and scaling checks and a Linux package with the updated catalog. Longer term, the project aims to validate more device models and thermal profiles against measurements.
 
 [Roadmap](ROADMAP.md) · [Known issues](KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
 

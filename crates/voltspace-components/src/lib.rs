@@ -1,5 +1,6 @@
 //! Component catalog and factories.
 mod import;
+pub mod sensor;
 pub use import::{import_file, load_folder};
 pub use voltspace_circuit::spec::{Category, Package, Spec};
 use voltspace_circuit::{Component, ComponentDefinition, Parameter, Terminal};

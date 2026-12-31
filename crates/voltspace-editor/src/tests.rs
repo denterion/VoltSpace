@@ -1149,6 +1149,45 @@ fn thermal_lab_cooling_pause_reset_and_ideal_mode() {
 }
 
 #[test]
+fn meter_follows_sensor_controls_and_history() {
+    let mut screen = Screen::new();
+    screen.editor.sensor_demo(false).unwrap();
+    screen.frame(vec![]);
+    screen.frame(vec![]);
+    let initial = screen.editor.doc().session.project().clone();
+    let read = |s: &Screen| s.editor.doc().mount.meter_voltage().unwrap();
+    screen.click(220., 438.); // 10 MOhm
+    screen.frame(vec![]);
+    assert!((read(&screen) - 5. / 2.001).abs() < 1e-10);
+    screen.click(168., 294.); // 50 degrees Celsius
+    screen.frame(vec![]);
+    let ratio = (3950_f64 * (1. / 323.15 - 1. / 298.15)).exp();
+    assert!((read(&screen) - 5. / (1. + 1. / ratio + 0.001)).abs() < 1e-10);
+    screen.click(644., 114.); // Undo
+    screen.frame(vec![]);
+    assert_eq!(screen.editor.doc().session.project(), &initial);
+    assert!(screen.editor.doc().mount.meter_voltage().is_none());
+}
+
+#[test]
+fn meter_on_breadboard_uses_clicked_contacts() {
+    let mut screen = Screen::new();
+    screen.editor.sensor_demo(false).unwrap();
+    screen.frame(vec![]);
+    screen.frame(vec![]);
+    let reading = |s: &Screen| s.editor.doc().mount.meter_voltage();
+    assert!((reading(&screen).unwrap() - 2.5).abs() < 1e-10);
+    let initial = screen.editor.doc().session.project().clone();
+    screen.click(822., 367.); // Column 20, row E
+    screen.frame(vec![]);
+    assert_eq!(reading(&screen), None);
+    screen.click(707., 367.); // Column 14, row E
+    screen.frame(vec![]);
+    assert!((reading(&screen).unwrap() + 2.5).abs() < 1e-10);
+    assert_eq!(screen.editor.doc().session.project(), &initial);
+}
+
+#[test]
 fn repair_hints_separate_physical_and_schematic_nets() {
     use voltspace_project::board::{PITCH, RouteHint::*};
     let mut e = editor();

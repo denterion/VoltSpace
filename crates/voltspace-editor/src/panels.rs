@@ -158,6 +158,57 @@ fn matches_part(part: &Spec, query: &str) -> bool {
         text.contains(&word.to_lowercase()) || nominal.contains(&n)
     })
 }
+pub(super) fn sensor_controls(
+    ui: &mut Ui,
+    c: &voltspace_circuit::Component,
+    en: bool,
+) -> Option<f64> {
+    use voltspace_components::sensor::{Curve, Sensor};
+    let sensor = Sensor::from_spec(spec(c))?;
+    let (label, unit, values) = match sensor.curve {
+        Curve::Ntc => (
+            if en {
+                "Temperature"
+            } else {
+                "Температура"
+            },
+            "°C",
+            [0, 25, 50, 75],
+        ),
+        Curve::Light => (
+            if en {
+                "Illuminance"
+            } else {
+                "Освещённость"
+            },
+            if en { "lx" } else { "лк" },
+            [1, 10, 100, 1000],
+        ),
+    };
+    let current = sensor.stimulus(c.parameter.value_si);
+    let text = current
+        .map(|v| format!("{v:.2} {unit}"))
+        .unwrap_or_else(|| {
+            if en {
+                "out of range".into()
+            } else {
+                "вне диапазона".into()
+            }
+        });
+    ui.label(format!("{label} · {text}"));
+    let mut choice = None;
+    ui.horizontal_wrapped(|ui| {
+        for x in values {
+            let on = current.is_some_and(|v| (v - f64::from(x)).abs() < 1e-8);
+            if ui.selectable_label(on, x.to_string()).clicked() && !on {
+                choice = sensor.resistance(x.into());
+            }
+        }
+    });
+    ui.monospace(quantity(c.parameter.value_si, "Ω"));
+    choice
+}
+
 fn details(ui: &mut Ui, part: &Spec, t: Words, en: bool) {
     ui.label(part.doc(en));
     ui.monospace(&part.id);
@@ -556,6 +607,9 @@ impl Editor {
                 ui.colored_label(p.danger, t.no_dc);
             }
             ui.collapsing(t.datasheet, |ui| details(ui, part, t, en));
+            if let Some(value) = sensor_controls(ui, c, en) {
+                d.edit(Command::SetValue(c.id, value), t);
+            }
             if let Some(mut k) = c.wiper {
                 ui.label(t.wiper);
                 if ui

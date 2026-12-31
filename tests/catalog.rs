@@ -60,10 +60,10 @@ fn teaching_parts_follow_their_dc_models() {
 }
 #[test]
 fn complete_catalog_roundtrip_and_blocking() {
-    assert_eq!(builtins().len(), 138);
+    assert_eq!(builtins().len(), 142);
     assert_eq!(
         builtins().iter().filter(|s| s.model.supported()).count(),
-        80
+        84
     );
     assert_eq!(
         builtins()

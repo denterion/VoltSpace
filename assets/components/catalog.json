@@ -4615,5 +4615,133 @@
     "doc_en": "Drives high for A = 0 and releases the line for A = 1.",
     "source": "VoltSpace · educational design 1",
     "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ntc-10k",
+    "ru": "Термистор NTC · 10 кОм",
+    "en": "NTC thermistor · 10 kΩ",
+    "prefix": "RT",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 10000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "NTC",
+    "package": "Disc",
+    "limits": [
+      24.0,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "R = R25 exp(B(1/T − 1/298.15))",
+    "doc_ru": "Учебная модель B = 3950 К. Номинал при 25 °C. Без самонагрева.",
+    "doc_en": "Teaching model, B = 3950 K. Rated at 25 °C. No self-heating.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ntc-100k",
+    "ru": "Термистор NTC · 100 кОм",
+    "en": "NTC thermistor · 100 kΩ",
+    "prefix": "RT",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 100000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "NTC",
+    "package": "Disc",
+    "limits": [
+      24.0,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "R = R25 exp(B(1/T − 1/298.15))",
+    "doc_ru": "Учебная модель B = 3950 К. Номинал при 25 °C. Без самонагрева.",
+    "doc_en": "Teaching model, B = 3950 K. Rated at 25 °C. No self-heating.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ldr-20k",
+    "ru": "Фоторезистор LDR · 20 кОм",
+    "en": "LDR photoresistor · 20 kΩ",
+    "prefix": "RL",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 20000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "LDR",
+    "package": "Disc",
+    "limits": [
+      24.0,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "R = Rref (E/Eref)^−γ",
+    "doc_ru": "Учебная модель γ = 0,7. Номинал при 10 лк. Без инерции.",
+    "doc_en": "Teaching model, γ = 0.7. Rated at 10 lx. No lag.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
+  },
+  {
+    "id": "vs.ldr-100k",
+    "ru": "Фоторезистор LDR · 100 кОм",
+    "en": "LDR photoresistor · 100 kΩ",
+    "prefix": "RL",
+    "category": "Passive",
+    "pins": [
+      "1",
+      "2"
+    ],
+    "nominal": 100000.0,
+    "unit": "Ω",
+    "model": "Resistor",
+    "symbol": "LDR",
+    "package": "Disc",
+    "limits": [
+      24.0,
+      0.02,
+      0.1
+    ],
+    "dimensions_mm": [
+      6,
+      3,
+      6
+    ],
+    "material": "ceramic",
+    "formula": "R = Rref (E/Eref)^−γ",
+    "doc_ru": "Учебная модель γ = 0,7. Номинал при 10 лк. Без инерции.",
+    "doc_en": "Teaching model, γ = 0.7. Rated at 10 lx. No lag.",
+    "source": "VoltSpace · educational design 1",
+    "license": "GPL-3.0-only"
   }
 ]
